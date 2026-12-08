@@ -15,4 +15,4 @@
 
 ## 4. Брэнд ба хүргэлт
 - [x] **Android launcher брэнд.** NOT YOUR VIBE MUSIC-ийн custom icon, adaptive foreground/background, monochrome icon болон splash asset-ийг тохируулсан.
-- [ ] **GitHub-д source хүргэх.** Manus-managed canonical `origin`-ийг хэвээр үлдээн, хэрэглэгчийн `notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION` repository-ийн `main` салбар руу код push хийх.
+- [x] **GitHub-д source хүргэх.** Manus-managed canonical `origin`-ийг хэвээр үлдээн, хэрэглэгчийн `notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION` repository-ийн `main` салбар руу код push хийх.
