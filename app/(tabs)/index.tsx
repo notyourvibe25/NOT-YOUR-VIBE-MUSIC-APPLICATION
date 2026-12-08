@@ -13,9 +13,9 @@ import type { Track } from "@/lib/music/types";
 export default function HomeScreen() {
   const router = useRouter();
   const { tracks, favorites, playlists, permission, isScanning, isImporting, libraryError, scanDeviceMusic, importAudio, playTrack, currentTrack, isFavorite, toggleFavorite } = useMusic();
-  const [activeFilter, setActiveFilter] = useState<"အားလုံး" | "အကြိုက်ဆုံး">("အားလုံး");
+  const [activeFilter, setActiveFilter] = useState<"All" | "Favorites">("All");
   const [actionTrack, setActionTrack] = useState<Track | null>(null);
-  const visibleTracks = activeFilter === "အကြိုက်ဆုံး" ? tracks.filter((track) => favorites.includes(track.id)) : tracks;
+  const visibleTracks = activeFilter === "Favorites" ? tracks.filter((track) => favorites.includes(track.id)) : tracks;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
@@ -25,66 +25,66 @@ export default function HomeScreen() {
             <View style={styles.brandMark}><MaterialCommunityIcons name="waveform" size={18} color="#C8F05A" /></View>
             <Text style={styles.brandText}>NOT YOUR VIBE <Text style={styles.brandAccent}>MUSIC</Text></Text>
           </View>
-          <Pressable onPress={() => router.push("/player")} style={styles.profileButton} accessibilityLabel="သီချင်းဖွင့်စက်ကို ဖွင့်ရန်">
+          <Pressable onPress={() => router.push("/player")} style={styles.profileButton} accessibilityLabel="Open player">
             <MaterialCommunityIcons name="music-note" size={19} color="#DDE3DB" />
           </Pressable>
         </View>
 
         <View style={styles.greeting}>
-          <Text style={styles.eyebrow}>ကိုယ်ပိုင်သံစဉ်ကို ရှာဖွေပါ</Text>
-          <Text style={styles.heading}>ယနေ့ သင့်သီချင်း</Text>
-          <Text style={styles.subheading}>ကိုယ်ပိုင် хөгжмөө, өөрийнхөөрөө сонс.</Text>
+          <Text style={styles.eyebrow}>FIND YOUR RHYTHM</Text>
+          <Text style={styles.heading}>Your sound, today</Text>
+          <Text style={styles.subheading}>Your music, your way.</Text>
         </View>
 
         <View style={styles.filters}>
-          {(["အားလုံး", "အကြိုက်ဆုံး"] as const).map((filter) => (
+          {(["All", "Favorites"] as const).map((filter) => (
             <Pressable key={filter} onPress={() => setActiveFilter(filter)} style={[styles.filter, activeFilter === filter && styles.filterSelected]}>
               <Text style={[styles.filterText, activeFilter === filter && styles.filterTextSelected]}>{filter}</Text>
             </Pressable>
           ))}
-          <View style={styles.offlineBadge}><MaterialCommunityIcons name="wifi-off" size={13} color="#A2ACA7" /><Text style={styles.offlineText}>အော့ဖ်လိုင်းအသင့်</Text></View>
+          <View style={styles.offlineBadge}><MaterialCommunityIcons name="wifi-off" size={13} color="#A2ACA7" /><Text style={styles.offlineText}>READY OFFLINE</Text></View>
         </View>
 
         <View style={styles.hero}>
           <View style={styles.heroGlow} />
           <View style={styles.heroTop}>
             <View style={styles.heroTag}><MaterialCommunityIcons name="music-note-eighth" size={14} color="#C8F05A" /><Text style={styles.heroTagText}>LOCAL SOUND</Text></View>
-            {tracks.length > 0 && <Text style={styles.heroCount}>{tracks.length} ပုဒ်</Text>}
+            {tracks.length > 0 && <Text style={styles.heroCount}>{tracks.length} SONGS</Text>}
           </View>
-          <Text style={styles.heroTitle}>{tracks.length ? "သင့်သီချင်း။\nသင့်ရွေးချယ်မှု။" : "ကိုယ်ပိုင်\nသီချင်းကို ဖွင့်ပါ။"}</Text>
-          <Text style={styles.heroCopy}>{tracks.length ? "အင်တာနက်မရှိလည်း နားထောင်စရာ သီချင်းရှိနေပါစေ။" : "ဖုန်းထဲမှ သီချင်းများထည့်ပြီး အော့ဖ်လိုင်းနားထောင်ပါ။"}</Text>
+          <Text style={styles.heroTitle}>{tracks.length ? "Your music.\nYour rules." : "Find your\nsound."}</Text>
+          <Text style={styles.heroCopy}>{tracks.length ? "There is always something to hear, even offline." : "Add music from your phone and listen offline."}</Text>
           <View style={styles.heroButtons}>
             {tracks.length ? (
               <Pressable onPress={() => playTrack(tracks[0], tracks)} style={styles.primaryButton}>
-                <MaterialCommunityIcons name="play" size={18} color="#10130C" /><Text style={styles.primaryButtonText}>သီချင်းဖွင့်ရန်</Text>
+                <MaterialCommunityIcons name="play" size={18} color="#10130C" /><Text style={styles.primaryButtonText}>Play music</Text>
               </Pressable>
             ) : (
               <Pressable disabled={isScanning} onPress={() => void scanDeviceMusic()} style={styles.primaryButton}>
                 {isScanning ? <ActivityIndicator size="small" color="#10130C" /> : <MaterialCommunityIcons name="folder-music-outline" size={18} color="#10130C" />}
-                <Text style={styles.primaryButtonText}>{isScanning ? "ရှာဖွေနေသည်…" : "ဖုန်းထဲမှ သီချင်းများရှာရန်"}</Text>
+                <Text style={styles.primaryButtonText}>{isScanning ? "Scanning…" : "Scan device for music"}</Text>
               </Pressable>
             )}
             <Pressable disabled={isImporting} onPress={() => void importAudio()} style={styles.secondaryButton}>
               {isImporting ? <ActivityIndicator size="small" color="#D8E0D6" /> : <MaterialCommunityIcons name="plus" size={19} color="#D8E0D6" />}
-              <Text style={styles.secondaryButtonText}>{isImporting ? "ထည့်နေသည်…" : "ဖိုင်ရွေးရန်"}</Text>
+              <Text style={styles.secondaryButtonText}>{isImporting ? "Importing…" : "Choose audio file"}</Text>
             </Pressable>
           </View>
           {!!libraryError && <Text style={styles.errorCopy}>{libraryError}</Text>}
-          {permission === "denied" && <Text style={styles.permissionCopy}>Зөвшөөрөлгүй байсан ч “ဖိုင်ရွေးရန်”-оор သီချင်းгаа нэмэж болно.</Text>}
-          {permission === "unsupported" && <Text style={styles.permissionCopy}>ဖုန်းထဲရှိ သီချင်းများကိုကြည့်ရန် Android တွင်ဖွင့်ပါ။</Text>}
+          {permission === "denied" && <Text style={styles.permissionCopy}>You can still add music with “Choose audio file” if library access is denied.</Text>}
+          {permission === "unsupported" && <Text style={styles.permissionCopy}>Open the Android app to scan music stored on your phone.</Text>}
         </View>
 
         {playlists.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <View><Text style={styles.sectionEyebrow}>သင့်အတွက်</Text><Text style={styles.sectionTitle}>အမြန်ဝင်ရန်</Text></View>
-              <Pressable onPress={() => router.navigate("/(tabs)/library")} style={styles.textButton}><Text style={styles.textButtonLabel}>အားလုံး</Text><MaterialCommunityIcons name="chevron-right" size={17} color="#C8F05A" /></Pressable>
+              <View><Text style={styles.sectionEyebrow}>YOUR COLLECTION</Text><Text style={styles.sectionTitle}>QUICK ACCESS</Text></View>
+              <Pressable onPress={() => router.navigate("/(tabs)/library")} style={styles.textButton}><Text style={styles.textButtonLabel}>All</Text><MaterialCommunityIcons name="chevron-right" size={17} color="#C8F05A" /></Pressable>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playlistStrip}>
               {playlists.slice(0, 5).map((Playlist, index) => (
                 <Pressable key={Playlist.id} onPress={() => router.navigate("/(tabs)/library")} style={({ pressed }) => [styles.playlistCard, pressed && { opacity: 0.8 }]}>
                   <Artwork size={54} index={index + 1} />
-                  <View style={{ flex: 1 }}><Text numberOfLines={1} style={styles.playlistName}>{Playlist.name}</Text><Text style={styles.playlistSub}>{Playlist.trackIds.length} သီချင်း</Text></View>
+                  <View style={{ flex: 1 }}><Text numberOfLines={1} style={styles.playlistName}>{Playlist.name}</Text><Text style={styles.playlistSub}>{Playlist.trackIds.length} songs</Text></View>
                   <MaterialCommunityIcons name="play-circle" size={26} color="#C8F05A" />
                 </Pressable>
               ))}
@@ -94,8 +94,8 @@ export default function HomeScreen() {
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <View><Text style={styles.sectionEyebrow}>{activeFilter === "အကြိုက်ဆုံး" ? "သင်နှစ်သက်သော" : "ဖုန်းထဲရှိသီချင်းများ"}</Text><Text style={styles.sectionTitle}>{activeFilter === "အကြိုက်ဆုံး" ? "အကြိုက်ဆုံးသီချင်းများ" : "မကြာသေးမီက ထည့်ထားသည်"}</Text></View>
-            {tracks.length > 0 && <Pressable onPress={() => router.navigate("/(tabs)/library")} style={styles.textButton}><Text style={styles.textButtonLabel}>အားလုံး</Text><MaterialCommunityIcons name="chevron-right" size={17} color="#C8F05A" /></Pressable>}
+            <View><Text style={styles.sectionEyebrow}>{activeFilter === "Favorites" ? "YOUR PICKS" : "ON YOUR DEVICE"}</Text><Text style={styles.sectionTitle}>{activeFilter === "Favorites" ? "Favorite songs" : "Recently added"}</Text></View>
+            {tracks.length > 0 && <Pressable onPress={() => router.navigate("/(tabs)/library")} style={styles.textButton}><Text style={styles.textButtonLabel}>All</Text><MaterialCommunityIcons name="chevron-right" size={17} color="#C8F05A" /></Pressable>}
           </View>
           {visibleTracks.length ? (
             <View style={styles.trackList}>
@@ -105,13 +105,13 @@ export default function HomeScreen() {
             </View>
           ) : (
             <View style={styles.emptyTracks}>
-              <View style={styles.emptyIcon}><MaterialCommunityIcons name={activeFilter === "အကြိုက်ဆုံး" ? "heart-outline" : "music-note-off-outline"} size={22} color="#C8F05A" /></View>
-              <Text style={styles.emptyTitle}>{activeFilter === "အကြိုက်ဆုံး" ? "အကြိုက်ဆုံးသီချင်း မရှိသေးပါ" : "သင့်စာကြည့်တိုက်တွင် သီချင်းမရှိသေးပါ"}</Text>
-              <Text style={styles.emptyCopy}>{activeFilter === "အကြိုက်ဆုံး" ? "သီချင်း хажуугийн зүрхийг товшоод энд хадгалаарай." : "သီချင်းကို утаснаасаа хайх эсвэл аудио файл сонгоно уу."}</Text>
+              <View style={styles.emptyIcon}><MaterialCommunityIcons name={activeFilter === "Favorites" ? "heart-outline" : "music-note-off-outline"} size={22} color="#C8F05A" /></View>
+              <Text style={styles.emptyTitle}>{activeFilter === "Favorites" ? "No favorite songs yet" : "Your library is empty"}</Text>
+              <Text style={styles.emptyCopy}>{activeFilter === "Favorites" ? "Tap a song’s heart to save it to your favorites." : "Scan your phone or choose an audio file to add music."}</Text>
             </View>
           )}
         </View>
-        <Text style={styles.footer}>သင့်စာကြည့်တိုက် · အော့ဖ်လိုင်းသုံးနိုင်သည်</Text>
+        <Text style={styles.footer}>YOUR LIBRARY · WORKS OFFLINE</Text>
       </ScrollView>
       <TrackActionsModal track={actionTrack} visible={!!actionTrack} onClose={() => setActionTrack(null)} />
     </SafeAreaView>

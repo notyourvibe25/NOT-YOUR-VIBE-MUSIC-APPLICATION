@@ -69,7 +69,7 @@ function readTitle(filename: string) {
   if (parts.length > 1) {
     return { artist: parts[0].trim(), title: parts.slice(1).join(" - ").trim() };
   }
-  return { artist: "အမည်မသိအဆိုတော်", title: withoutExtension || "အမည်မသိသီချင်း" };
+  return { artist: "Unknown artist", title: withoutExtension || "Unknown track" };
 }
 
 async function loadJson<T>(key: string, fallback: T): Promise<T> {
@@ -133,7 +133,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
   const scanDeviceMusic = useCallback(async () => {
     if (Platform.OS === "web") {
       setPermission("unsupported");
-      setLibraryError("ဝဘ်အစမ်းကြည့်ရှုမှုသည် Android ဖုန်း၏ သီချင်းဖိုင်များကို မဖတ်နိုင်ပါ။ ဖုန်းရှိ Expo Go ဖြင့်ဖွင့်ပါ။");
+      setLibraryError("The web preview cannot access Android music files. Open the app on an Android device.");
       return;
     }
     setIsScanning(true);
@@ -142,7 +142,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       const access = await requestPermissionsAsync(false, ["audio"]);
       if (!access.granted) {
         setPermission("denied");
-        setLibraryError("သီချင်းဖိုင်များကို ဖတ်ခွင့်မရှိပါ။ ဆက်တင်တွင် ခွင့်ပြုပါ သို့မဟုတ် ဖိုင်ရွေးပါ။");
+        setLibraryError("Music library access is denied. Allow permission in Settings or choose an audio file.");
         return;
       }
       setPermission("granted");
@@ -154,14 +154,14 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       const found = await Promise.all(
         assets.map(async (asset) => {
           const info = await asset.getInfo();
-          const filename = info.filename || "အမည်မသိသီချင်း";
+          const filename = info.filename || "Unknown track";
           const parsed = readTitle(filename);
           return {
             id: `device:${asset.id}`,
             uri: info.uri,
             title: parsed.title,
             artist: parsed.artist,
-            album: "ဖုန်းသီချင်းစာကြည့်တိုက်",
+            album: "Device library",
             duration: info.duration ?? 0,
             source: "device" as const,
           };
@@ -169,7 +169,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       );
       setDeviceTracks(found.filter((track) => !!track.uri));
     } catch {
-      setLibraryError("သီချင်းဖိုင်များကို ဖတ်ရာတွင် အမှားဖြစ်သည်။ ထပ်စမ်းပါ။");
+      setLibraryError("Could not read music files. Please try again.");
     } finally {
       setIsScanning(false);
     }
@@ -231,8 +231,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         id: `import:${Date.now()}:${picked.name}`,
         uri: stableUri,
         title: parsed.title,
-        artist: parsed.artist === "အမည်မသိအဆိုတော်" ? "သင့် файл" : parsed.artist,
-        album: "ထည့်သွင်းထားသောသီချင်း",
+        artist: parsed.artist === "Unknown artist" ? "Your file" : parsed.artist,
+        album: "Imported music",
         duration: 0,
         source: "import",
       };
@@ -242,7 +242,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         return next;
       });
     } catch {
-      setLibraryError("ဖိုင်ထည့်၍မရပါ။ အခြားအသံဖိုင်ရွေးပါ။");
+      setLibraryError("Could not add that file. Choose another audio file.");
     } finally {
       setIsImporting(false);
     }
@@ -259,7 +259,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         player.replace({ uri: track.uri });
         player.play();
       } catch {
-        setLibraryError("ဤဖိုင်ကို ဖွင့်၍မရပါ။ ထပ်ထည့်ကြည့်ပါ။");
+        setLibraryError("This file could not be played. Try importing it again.");
       }
     },
     [player, tracks],

@@ -11,13 +11,13 @@ import type { Track } from "@/lib/music/types";
 export default function SearchScreen() {
   const { tracks, currentTrack, playTrack, isFavorite, toggleFavorite } = useMusic();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"သီချင်း" | "အဆိုတော်">("သီချင်း");
+  const [filter, setFilter] = useState<"Songs" | "Artists">("Songs");
   const [actionTrack, setActionTrack] = useState<Track | null>(null);
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     if (!needle) return tracks;
     return tracks.filter((track) => {
-      const value = filter === "အဆိုတော်" ? track.artist : `${track.title} ${track.artist} ${track.album}`;
+      const value = filter === "Artists" ? track.artist : `${track.title} ${track.artist} ${track.album}`;
       return value.toLocaleLowerCase().includes(needle);
     });
   }, [filter, query, tracks]);
@@ -25,18 +25,18 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>ӨӨРИЙН САНГААС</Text>
-        <Text style={styles.title}>ရှာဖွေရန်</Text>
+        <Text style={styles.eyebrow}>FROM YOUR LIBRARY</Text>
+        <Text style={styles.title}>Search</Text>
         <View style={styles.searchBox}>
           <MaterialCommunityIcons name="magnify" size={21} color="#AAB2AC" />
-          <TextInput value={query} onChangeText={setQuery} placeholder="သီချင်း, артист хайх" placeholderTextColor="#7B8580" style={styles.input} returnKeyType="search" />
+          <TextInput value={query} onChangeText={setQuery} placeholder="Search songs or artists" placeholderTextColor="#7B8580" style={styles.input} returnKeyType="search" />
           {!!query && <Pressable onPress={() => setQuery("")} hitSlop={8}><MaterialCommunityIcons name="close-circle" size={19} color="#7B8580" /></Pressable>}
         </View>
         <View style={styles.chips}>
-          {(["သီချင်း", "အဆိုတော်"] as const).map((item) => (
+          {(["Songs", "Artists"] as const).map((item) => (
             <Pressable key={item} onPress={() => setFilter(item)} style={[styles.chip, filter === item && styles.chipActive]}><Text style={[styles.chipText, filter === item && styles.chipTextActive]}>{item}</Text></Pressable>
           ))}
-          <Text style={styles.resultCount}>{filtered.length} သီချင်း</Text>
+          <Text style={styles.resultCount}>{filtered.length} songs</Text>
         </View>
         {filtered.length > 0 ? (
           <View style={styles.list}>
@@ -45,8 +45,8 @@ export default function SearchScreen() {
         ) : (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}><MaterialCommunityIcons name={query ? "magnify" : "music-note-outline"} size={24} color="#C8F05A" /></View>
-            <Text style={styles.emptyTitle}>{query ? "ရှာမတွေ့ပါ" : "ရှာရန်သီချင်းမရှိပါ"}</Text>
-            <Text style={styles.emptyCopy}>{query ? "သီချင်းအမည် သို့မဟုတ် အဆိုတော်အမည်ဖြင့် ထပ်ရှာပါ။" : "ပင်မ эсвэл သီချင်းစာကြည့်တိုက်гаас аудио файл сонгоно уу."}</Text>
+            <Text style={styles.emptyTitle}>{query ? "No results found" : "Nothing to search yet"}</Text>
+            <Text style={styles.emptyCopy}>{query ? "Try another song or artist name." : "Add music from Home or your Library."}</Text>
           </View>
         )}
       </ScrollView>

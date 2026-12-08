@@ -11,7 +11,7 @@ import type { Track } from "@/lib/music/types";
 
 export default function LibraryScreen() {
   const { tracks, favorites, playlists, currentTrack, permission, isScanning, isImporting, scanDeviceMusic, importAudio, playTrack, isFavorite, toggleFavorite, createPlaylist } = useMusic();
-  const [filter, setFilter] = useState<"သီချင်းစာရင်း" | "သီချင်းများ" | "အကြိုက်ဆုံး">("သီချင်းစာရင်း");
+  const [filter, setFilter] = useState<"Playlists" | "Tracks" | "Favorites">("Playlists");
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [playlistName, setPlaylistName] = useState("");
@@ -30,37 +30,37 @@ export default function LibraryScreen() {
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View><Text style={styles.eyebrow}>သင့်ဂီတ</Text><Text style={styles.title}>သီချင်းစာကြည့်တိုက်</Text></View>
-          <Pressable style={styles.addButton} onPress={() => setShowCreate(true)} accessibilityLabel="သီချင်းစာရင်းဖန်တီးရန်"><MaterialCommunityIcons name="plus" size={23} color="#11150D" /></Pressable>
+          <View><Text style={styles.eyebrow}>YOUR MUSIC</Text><Text style={styles.title}>Library</Text></View>
+          <Pressable style={styles.addButton} onPress={() => setShowCreate(true)} accessibilityLabel="Create playlist"><MaterialCommunityIcons name="plus" size={23} color="#11150D" /></Pressable>
         </View>
         {selectedPlaylist ? (
           <>
-            <Pressable onPress={() => setSelectedPlaylistId(null)} style={styles.back}><MaterialCommunityIcons name="arrow-left" size={18} color="#C8F05A" /><Text style={styles.backText}>သီချင်းစာရင်းများ</Text></Pressable>
+            <Pressable onPress={() => setSelectedPlaylistId(null)} style={styles.back}><MaterialCommunityIcons name="arrow-left" size={18} color="#C8F05A" /><Text style={styles.backText}>Playlists</Text></Pressable>
             <View style={styles.featurePlaylist}>
               <Artwork size={112} index={Math.max(0, playlists.indexOf(selectedPlaylist))} />
-              <View style={styles.featureCopy}><Text style={styles.playlistKicker}>သင့်သီချင်းစာရင်း</Text><Text numberOfLines={2} style={styles.playlistTitle}>{selectedPlaylist.name}</Text><Text style={styles.playlistMeta}>{playlistTracks.length} သီချင်း · အော့ဖ်လိုင်းအသင့်</Text></View>
+              <View style={styles.featureCopy}><Text style={styles.playlistKicker}>YOUR PLAYLISTS</Text><Text numberOfLines={2} style={styles.playlistTitle}>{selectedPlaylist.name}</Text><Text style={styles.playlistMeta}>{playlistTracks.length} songs · READY OFFLINE</Text></View>
             </View>
-            <Pressable disabled={!playlistTracks.length} onPress={() => playlistTracks[0] && playTrack(playlistTracks[0], playlistTracks)} style={[styles.playAll, !playlistTracks.length && { opacity: 0.45 }]}><MaterialCommunityIcons name="play" size={19} color="#11150D" /><Text style={styles.playAllText}>အားလုံးဖွင့်ရန်</Text></Pressable>
-            {playlistTracks.length ? <View style={styles.trackList}>{playlistTracks.map((track, index) => <TrackRow key={track.id} track={track} index={index} active={currentTrack?.id === track.id} favorite={isFavorite(track.id)} onPress={() => playTrack(track, playlistTracks)} onFavorite={() => toggleFavorite(track.id)} onMore={() => setActionTrack(track)} />)}</View> : <View style={styles.empty}><Text style={styles.emptyTitle}>ဤသီချင်းစာရင်း ဗလာဖြစ်နေသည်</Text><Text style={styles.emptyCopy}>သီချင်းн дээрх ••• цэсээр энд သီချင်း нэмээрэй.</Text></View>}
+            <Pressable disabled={!playlistTracks.length} onPress={() => playlistTracks[0] && playTrack(playlistTracks[0], playlistTracks)} style={[styles.playAll, !playlistTracks.length && { opacity: 0.45 }]}><MaterialCommunityIcons name="play" size={19} color="#11150D" /><Text style={styles.playAllText}>Play all</Text></Pressable>
+            {playlistTracks.length ? <View style={styles.trackList}>{playlistTracks.map((track, index) => <TrackRow key={track.id} track={track} index={index} active={currentTrack?.id === track.id} favorite={isFavorite(track.id)} onPress={() => playTrack(track, playlistTracks)} onFavorite={() => toggleFavorite(track.id)} onMore={() => setActionTrack(track)} />)}</View> : <View style={styles.empty}><Text style={styles.emptyTitle}>This playlist is empty</Text><Text style={styles.emptyCopy}>Add songs here from the track menu (•••).</Text></View>}
           </>
         ) : (
           <>
             <View style={styles.stats}>
-              <View style={styles.statBlock}><Text style={styles.statNumber}>{tracks.length}</Text><Text style={styles.statLabel}>ဖုန်းထဲရှိသီချင်း</Text></View>
+              <View style={styles.statBlock}><Text style={styles.statNumber}>{tracks.length}</Text><Text style={styles.statLabel}>LOCAL TRACKS</Text></View>
               <View style={styles.statDivider} />
-              <View style={styles.statBlock}><Text style={styles.statNumber}>{playlists.length}</Text><Text style={styles.statLabel}>PLAYLIST</Text></View>
+              <View style={styles.statBlock}><Text style={styles.statNumber}>{playlists.length}</Text><Text style={styles.statLabel}>PLAYLISTS</Text></View>
               <View style={styles.statDivider} />
-              <View style={styles.statBlock}><Text style={styles.statNumber}>{favorites.length}</Text><Text style={styles.statLabel}>အကြိုက်ဆုံး</Text></View>
+              <View style={styles.statBlock}><Text style={styles.statNumber}>{favorites.length}</Text><Text style={styles.statLabel}>FAVORITES</Text></View>
             </View>
             <View style={styles.filters}>
-              {(["သီချင်းစာရင်း", "သီချင်းများ", "အကြိုက်ဆုံး"] as const).map((item) => <Pressable key={item} onPress={() => setFilter(item)} style={[styles.filter, filter === item && styles.filterActive]}><Text style={[styles.filterText, filter === item && styles.filterTextActive]}>{item}</Text></Pressable>)}
+              {(["Playlists", "Tracks", "Favorites"] as const).map((item) => <Pressable key={item} onPress={() => setFilter(item)} style={[styles.filter, filter === item && styles.filterActive]}><Text style={[styles.filterText, filter === item && styles.filterTextActive]}>{item}</Text></Pressable>)}
             </View>
-            {filter === "သီချင်းစာရင်း" ? (
-              playlists.length ? <View style={styles.playlists}>{playlists.map((playlist, index) => <Pressable key={playlist.id} onPress={() => setSelectedPlaylistId(playlist.id)} style={styles.playlistRow}><Artwork size={59} index={index} /><View style={styles.playlistCopy}><Text numberOfLines={1} style={styles.playlistRowTitle}>{playlist.name}</Text><Text style={styles.playlistRowMeta}>{playlist.trackIds.length} သီချင်း · Playlist</Text></View><MaterialCommunityIcons name="chevron-right" size={22} color="#6F7974" /></Pressable>)}</View> : <View style={styles.empty}><View style={styles.emptyIcon}><MaterialCommunityIcons name="playlist-music-outline" size={22} color="#C8F05A" /></View><Text style={styles.emptyTitle}>ပထမဆုံး သီချင်းစာရင်းဖန်တီးပါ</Text><Text style={styles.emptyCopy}>ကိုယ်ပိုင် дуртай သီချင်းнуудаа нэг дор цуглуулаарай.</Text><Pressable onPress={() => setShowCreate(true)} style={styles.outlineButton}><MaterialCommunityIcons name="plus" size={17} color="#C8F05A" /><Text style={styles.outlineButtonText}>သီချင်းစာရင်းဖန်တီးရန်</Text></Pressable></View>
+            {filter === "Playlists" ? (
+              playlists.length ? <View style={styles.playlists}>{playlists.map((playlist, index) => <Pressable key={playlist.id} onPress={() => setSelectedPlaylistId(playlist.id)} style={styles.playlistRow}><Artwork size={59} index={index} /><View style={styles.playlistCopy}><Text numberOfLines={1} style={styles.playlistRowTitle}>{playlist.name}</Text><Text style={styles.playlistRowMeta}>{playlist.trackIds.length} songs · Playlist</Text></View><MaterialCommunityIcons name="chevron-right" size={22} color="#6F7974" /></Pressable>)}</View> : <View style={styles.empty}><View style={styles.emptyIcon}><MaterialCommunityIcons name="playlist-music-outline" size={22} color="#C8F05A" /></View><Text style={styles.emptyTitle}>Create your first playlist</Text><Text style={styles.emptyCopy}>Gather the songs you love in one place.</Text><Pressable onPress={() => setShowCreate(true)} style={styles.outlineButton}><MaterialCommunityIcons name="plus" size={17} color="#C8F05A" /><Text style={styles.outlineButtonText}>Create playlist</Text></Pressable></View>
             ) : (
-              (filter === "သီချင်းများ" ? tracks : favoriteTracks).length ? <View style={styles.trackList}>{(filter === "သီချင်းများ" ? tracks : favoriteTracks).map((track, index) => <TrackRow key={track.id} track={track} index={index} active={currentTrack?.id === track.id} favorite={isFavorite(track.id)} onPress={() => playTrack(track, filter === "သီချင်းများ" ? tracks : favoriteTracks)} onFavorite={() => toggleFavorite(track.id)} onMore={() => setActionTrack(track)} />)}</View> : (
-                <View style={styles.empty}><View style={styles.emptyIcon}><MaterialCommunityIcons name={filter === "အကြိုက်ဆုံး" ? "heart-outline" : "music-note-off-outline"} size={22} color="#C8F05A" /></View><Text style={styles.emptyTitle}>{filter === "အကြိုက်ဆုံး" ? "အကြိုက်ဆုံးသီချင်း မရှိသေးပါ" : "သီချင်းစာကြည့်တိုက် ဗလာဖြစ်နေသည်"}</Text><Text style={styles.emptyCopy}>{filter === "အကြိုက်ဆုံး" ? "သီချင်းхаа зүрхийг товшоод дуртайдаа хадгалаарай." : "Утасныхаа аудио санг хайх эсвэл файл сонгож нэмээрэй."}</Text>
-                  {filter === "သီချင်းများ" && <View style={styles.emptyActions}><Pressable disabled={isScanning} onPress={() => void scanDeviceMusic()} style={styles.outlineButton}>{isScanning ? <ActivityIndicator size="small" color="#C8F05A" /> : <MaterialCommunityIcons name="folder-music-outline" size={17} color="#C8F05A" />}<Text style={styles.outlineButtonText}>{isScanning ? "ရှာဖွေနေသည်…" : permission === "denied" ? "Дахин зөвшөөрөх" : "ဖုန်းထဲမှ ရှာရန်"}</Text></Pressable><Pressable disabled={isImporting} onPress={() => void importAudio()} style={styles.outlineButton}>{isImporting ? <ActivityIndicator size="small" color="#C8F05A" /> : <MaterialCommunityIcons name="plus" size={17} color="#C8F05A" />}<Text style={styles.outlineButtonText}>{isImporting ? "ထည့်နေသည်…" : "ဖိုင်ရွေးရန်"}</Text></Pressable></View>}
+              (filter === "Tracks" ? tracks : favoriteTracks).length ? <View style={styles.trackList}>{(filter === "Tracks" ? tracks : favoriteTracks).map((track, index) => <TrackRow key={track.id} track={track} index={index} active={currentTrack?.id === track.id} favorite={isFavorite(track.id)} onPress={() => playTrack(track, filter === "Tracks" ? tracks : favoriteTracks)} onFavorite={() => toggleFavorite(track.id)} onMore={() => setActionTrack(track)} />)}</View> : (
+                <View style={styles.empty}><View style={styles.emptyIcon}><MaterialCommunityIcons name={filter === "Favorites" ? "heart-outline" : "music-note-off-outline"} size={22} color="#C8F05A" /></View><Text style={styles.emptyTitle}>{filter === "Favorites" ? "No favorite songs yet" : "Your library is empty"}</Text><Text style={styles.emptyCopy}>{filter === "Favorites" ? "Tap a song’s heart to add it to your favorites." : "Scan your device library or choose an audio file to add music."}</Text>
+                  {filter === "Tracks" && <View style={styles.emptyActions}><Pressable disabled={isScanning} onPress={() => void scanDeviceMusic()} style={styles.outlineButton}>{isScanning ? <ActivityIndicator size="small" color="#C8F05A" /> : <MaterialCommunityIcons name="folder-music-outline" size={17} color="#C8F05A" />}<Text style={styles.outlineButtonText}>{isScanning ? "Scanning…" : permission === "denied" ? "Try permission again" : "Scan device"}</Text></Pressable><Pressable disabled={isImporting} onPress={() => void importAudio()} style={styles.outlineButton}>{isImporting ? <ActivityIndicator size="small" color="#C8F05A" /> : <MaterialCommunityIcons name="plus" size={17} color="#C8F05A" />}<Text style={styles.outlineButtonText}>{isImporting ? "Importing…" : "Choose audio file"}</Text></Pressable></View>}
                 </View>
               )
             )}
@@ -70,9 +70,9 @@ export default function LibraryScreen() {
       <Modal visible={showCreate} transparent animationType="fade" onRequestClose={() => setShowCreate(false)}>
         <Pressable style={styles.modalScrim} onPress={() => setShowCreate(false)}>
           <Pressable style={styles.createCard} onPress={(event) => event.stopPropagation()}>
-            <Text style={styles.createTitle}>သီချင်းစာရင်းအသစ်</Text><Text style={styles.createCopy}>သီချင်းကို цуглуулах нэр өгнө үү.</Text>
-            <TextInput value={playlistName} onChangeText={setPlaylistName} autoFocus placeholder="ဥပမာ - ညသီချင်းများ" placeholderTextColor="#78807D" style={styles.input} returnKeyType="done" onSubmitEditing={handleCreate} />
-            <View style={styles.modalButtons}><Pressable onPress={() => { setPlaylistName(""); setShowCreate(false); }} style={styles.cancel}><Text style={styles.cancelText}>ပယ်ဖျက်ရန်</Text></Pressable><Pressable onPress={handleCreate} disabled={!playlistName.trim()} style={[styles.confirm, !playlistName.trim() && { opacity: 0.5 }]}><Text style={styles.confirmText}>ဖန်တီးရန်</Text></Pressable></View>
+            <Text style={styles.createTitle}>New playlist</Text><Text style={styles.createCopy}>Give your playlist a name.</Text>
+            <TextInput value={playlistName} onChangeText={setPlaylistName} autoFocus placeholder="e.g. Late night mix" placeholderTextColor="#78807D" style={styles.input} returnKeyType="done" onSubmitEditing={handleCreate} />
+            <View style={styles.modalButtons}><Pressable onPress={() => { setPlaylistName(""); setShowCreate(false); }} style={styles.cancel}><Text style={styles.cancelText}>Cancel</Text></Pressable><Pressable onPress={handleCreate} disabled={!playlistName.trim()} style={[styles.confirm, !playlistName.trim() && { opacity: 0.5 }]}><Text style={styles.confirmText}>Create</Text></Pressable></View>
           </Pressable>
         </Pressable>
       </Modal>

@@ -25,40 +25,40 @@ export default function PlayerScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom", "left", "right"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.headerButton} accessibilityLabel="နောက်သို့"><MaterialCommunityIcons name="chevron-down" size={25} color="#E8ECE7" /></Pressable>
-        <View style={styles.headerCopy}><Text style={styles.headerEyebrow}>ОДОО ТОГЛОЖ БУЙ</Text><Text style={styles.headerTitle}>NOT YOUR VIBE</Text></View>
-        <Pressable onPress={() => setShowQueue(true)} style={styles.headerButton} accessibilityLabel="ဖွင့်ရန်စာရင်းကို ဖွင့်ရန်"><MaterialCommunityIcons name="playlist-music" size={22} color="#E8ECE7" /></Pressable>
+        <Pressable onPress={() => router.back()} style={styles.headerButton} accessibilityLabel="Back"><MaterialCommunityIcons name="chevron-down" size={25} color="#E8ECE7" /></Pressable>
+        <View style={styles.headerCopy}><Text style={styles.headerEyebrow}>NOW PLAYING</Text><Text style={styles.headerTitle}>NOT YOUR VIBE</Text></View>
+        <Pressable onPress={() => setShowQueue(true)} style={styles.headerButton} accessibilityLabel="Open queue"><MaterialCommunityIcons name="playlist-music" size={22} color="#E8ECE7" /></Pressable>
       </View>
       {currentTrack ? (
         <View style={styles.body}>
           <View style={styles.artWrap}><Artwork track={currentTrack} size={Math.min(330, Math.max(245, 0))} index={Math.max(0, queueIndex)} /></View>
           <View style={styles.trackInfo}>
             <View style={styles.trackCopy}><Text numberOfLines={1} style={styles.trackTitle}>{currentTrack.title}</Text><Text numberOfLines={1} style={styles.artist}>{currentTrack.artist} · {currentTrack.album}</Text></View>
-            <Pressable onPress={() => toggleFavorite(currentTrack.id)} style={styles.heart} accessibilityLabel="အကြိုက်ဆုံး သီချင်း"><MaterialCommunityIcons name={favorites.includes(currentTrack.id) ? "heart" : "heart-outline"} size={24} color={favorites.includes(currentTrack.id) ? "#C8F05A" : "#AAB2AC"} /></Pressable>
+            <Pressable onPress={() => toggleFavorite(currentTrack.id)} style={styles.heart} accessibilityLabel="Favorite song"><MaterialCommunityIcons name={favorites.includes(currentTrack.id) ? "heart" : "heart-outline"} size={24} color={favorites.includes(currentTrack.id) ? "#C8F05A" : "#AAB2AC"} /></Pressable>
           </View>
-          <Pressable onLayout={(event) => setProgressWidth(event.nativeEvent.layout.width)} onPress={(event) => { if (progressWidth && duration) seekTo((event.nativeEvent.locationX / progressWidth) * duration); }} style={styles.progressTrack} accessibilityLabel="Хөгжмийн байрлал">
+          <Pressable onLayout={(event) => setProgressWidth(event.nativeEvent.layout.width)} onPress={(event) => { if (progressWidth && duration) seekTo((event.nativeEvent.locationX / progressWidth) * duration); }} style={styles.progressTrack} accessibilityLabel="Track progress">
             <View style={[styles.progressFill, { width: `${progress}%` }]} /><View style={[styles.progressThumb, { left: `${progress}%` }]} />
           </Pressable>
           <View style={styles.timeRow}><Text style={styles.time}>{formatTime(playback.currentTime)}</Text><Text style={styles.time}>{formatTime(duration)}</Text></View>
           <View style={styles.controls}>
-            <Pressable onPress={playPrevious} style={styles.sideControl} accessibilityLabel="ယခင်သီချင်း"><MaterialCommunityIcons name="skip-previous" size={32} color="#DAE0DB" /></Pressable>
-            <Pressable onPress={togglePlayback} style={styles.playButton} accessibilityLabel={playback.playing ? "ခဏရပ်ရန်" : "ဖွင့်ရန်"}><MaterialCommunityIcons name={playback.playing ? "pause" : "play"} size={33} color="#11150D" /></Pressable>
-            <Pressable onPress={playNext} style={styles.sideControl} accessibilityLabel="နောက်သီချင်း"><MaterialCommunityIcons name="skip-next" size={32} color="#DAE0DB" /></Pressable>
+            <Pressable onPress={playPrevious} style={styles.sideControl} accessibilityLabel="Previous track"><MaterialCommunityIcons name="skip-previous" size={32} color="#DAE0DB" /></Pressable>
+            <Pressable onPress={togglePlayback} style={styles.playButton} accessibilityLabel={playback.playing ? "Pause" : "Play"}><MaterialCommunityIcons name={playback.playing ? "pause" : "play"} size={33} color="#11150D" /></Pressable>
+            <Pressable onPress={playNext} style={styles.sideControl} accessibilityLabel="Next track"><MaterialCommunityIcons name="skip-next" size={32} color="#DAE0DB" /></Pressable>
           </View>
-          <View style={styles.bottomMeta}><MaterialCommunityIcons name="wifi-off" size={15} color="#8D9991" /><Text style={styles.bottomMetaText}>Төхөөрөмжөөс · Офлайн</Text><Pressable onPress={() => setShowQueue(true)} style={styles.queueLink}><Text style={styles.queueLinkText}>ဖွင့်ရန်စာရင်း</Text><MaterialCommunityIcons name="chevron-right" size={17} color="#C8F05A" /></Pressable></View>
+          <View style={styles.bottomMeta}><MaterialCommunityIcons name="wifi-off" size={15} color="#8D9991" /><Text style={styles.bottomMetaText}>ON DEVICE · OFFLINE</Text><Pressable onPress={() => setShowQueue(true)} style={styles.queueLink}><Text style={styles.queueLinkText}>Queue</Text><MaterialCommunityIcons name="chevron-right" size={17} color="#C8F05A" /></Pressable></View>
         </View>
       ) : (
-        <View style={styles.noTrack}><View style={styles.noTrackIcon}><MaterialCommunityIcons name="music-note-off-outline" size={31} color="#C8F05A" /></View><Text style={styles.noTrackTitle}>Одоогоор သီချင်း тоглоогүй байна</Text><Text style={styles.noTrackCopy}>စာကြည့်တိုက်မှ သီချင်းရွေးပြီး နားထောင်လိုက်ပါ။</Text><Pressable onPress={() => router.back()} style={styles.returnButton}><Text style={styles.returnText}>စာကြည့်တိုက်သို့ ပြန်သွားရန်</Text></Pressable></View>
+        <View style={styles.noTrack}><View style={styles.noTrackIcon}><MaterialCommunityIcons name="music-note-off-outline" size={31} color="#C8F05A" /></View><Text style={styles.noTrackTitle}>Nothing is playing yet</Text><Text style={styles.noTrackCopy}>Choose a track from your library to start listening.</Text><Pressable onPress={() => router.back()} style={styles.returnButton}><Text style={styles.returnText}>Back to library</Text></Pressable></View>
       )}
       <Modal visible={showQueue} animationType="slide" transparent onRequestClose={() => setShowQueue(false)}>
         <Pressable style={styles.scrim} onPress={() => setShowQueue(false)}>
           <Pressable style={styles.queueSheet} onPress={(event) => event.stopPropagation()}>
-            <View style={styles.queueHead}><View><Text style={styles.queueEyebrow}>NOW PLAYING</Text><Text style={styles.queueTitle}>ဖွင့်ရန်စာရင်း</Text></View><Pressable onPress={() => setShowQueue(false)} style={styles.close}><MaterialCommunityIcons name="close" size={22} color="#ADB5AF" /></Pressable></View>
+            <View style={styles.queueHead}><View><Text style={styles.queueEyebrow}>NOW PLAYING</Text><Text style={styles.queueTitle}>Queue</Text></View><Pressable onPress={() => setShowQueue(false)} style={styles.close}><MaterialCommunityIcons name="close" size={22} color="#ADB5AF" /></Pressable></View>
             <ScrollView style={{ maxHeight: 430 }} showsVerticalScrollIndicator={false}>
               {queue.map((track, index) => <Pressable key={`${track.id}-${index}`} onPress={() => { playFromQueue(index); setShowQueue(false); }} style={styles.queueTrack}>
                 <Artwork track={track} size={48} index={index} /><View style={{ flex: 1, gap: 4 }}><Text numberOfLines={1} style={[styles.queueTrackTitle, index === queueIndex && { color: "#C8F05A" }]}>{track.title}</Text><Text numberOfLines={1} style={styles.queueArtist}>{track.artist}</Text></View>{index === queueIndex ? <MaterialCommunityIcons name="volume-high" size={19} color="#C8F05A" /> : <Text style={styles.queueNumber}>{index + 1}</Text>}
               </Pressable>)}
-              {!queue.length && <Text style={styles.queueEmpty}>ဖွင့်ရန်စာရင်း ဗလာဖြစ်နေသည်။</Text>}
+              {!queue.length && <Text style={styles.queueEmpty}>Your queue is empty.</Text>}
             </ScrollView>
           </Pressable>
         </Pressable>

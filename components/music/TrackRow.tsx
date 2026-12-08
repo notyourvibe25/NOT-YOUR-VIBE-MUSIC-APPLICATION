@@ -31,12 +31,12 @@ export function TrackRow({
         </View>
       </Pressable>
       {onFavorite && (
-        <Pressable accessibilityLabel={favorite ? "အကြိုက်ဆုံးမှ ဖယ်ရှားရန်" : "အကြိုက်ဆုံးထဲ ထည့်ရန်"} onPress={onFavorite} hitSlop={10} style={styles.action}>
+        <Pressable accessibilityLabel={favorite ? "Remove from favorites" : "Add to favorites"} onPress={onFavorite} hitSlop={10} style={styles.action}>
           <MaterialCommunityIcons name={favorite ? "heart" : "heart-outline"} size={20} color={favorite ? "#C8F05A" : "#8B9291"} />
         </Pressable>
       )}
       {onMore && (
-        <Pressable accessibilityLabel="သီချင်း үйлдэл" onPress={onMore} hitSlop={10} style={styles.action}>
+        <Pressable accessibilityLabel="Track actions" onPress={onMore} hitSlop={10} style={styles.action}>
           <MaterialCommunityIcons name="dots-horizontal" size={21} color="#9AA09E" />
         </Pressable>
       )}

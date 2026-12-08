@@ -37,13 +37,13 @@ export function TrackActionsModal({ track, visible, onClose }: { track: Track | 
           </View>
           <Pressable style={styles.action} onPress={() => { toggleFavorite(track.id); finish(); }}>
             <MaterialCommunityIcons name={isFavorite(track.id) ? "heart-off-outline" : "heart-outline"} size={21} color="#C8F05A" />
-            <Text style={styles.actionText}>{isFavorite(track.id) ? "အကြိုက်ဆုံးမှ ဖယ်ရှားရန်" : "အကြိုက်ဆုံးထဲ ထည့်ရန်"}</Text>
+            <Text style={styles.actionText}>{isFavorite(track.id) ? "Remove from favorites" : "Add to favorites"}</Text>
           </Pressable>
           <Pressable style={styles.action} onPress={() => { addToQueue(track); finish(); }}>
             <MaterialCommunityIcons name="playlist-plus" size={22} color="#D9DEDA" />
-            <Text style={styles.actionText}>ဖွင့်ရန်စာရင်းထဲ ထည့်ရန်</Text>
+            <Text style={styles.actionText}>Add to queue</Text>
           </Pressable>
-          <Text style={styles.sectionTitle}>သီချင်းစာရင်းထဲ ထည့်ရန်</Text>
+          <Text style={styles.sectionTitle}>ADD TO PLAYLISTS</Text>
           {!showCreate && playlists.map((playlist) => (
             <Pressable key={playlist.id} style={styles.playlistRow} onPress={() => { addTrackToPlaylist(playlist.id, track.id); finish(); }}>
               <MaterialCommunityIcons name="music-box-outline" size={20} color="#A6ADAA" />
@@ -53,15 +53,15 @@ export function TrackActionsModal({ track, visible, onClose }: { track: Track | 
           ))}
           {showCreate ? (
             <View style={styles.createForm}>
-              <TextInput value={newName} onChangeText={setNewName} placeholder="သီချင်းစာရင်းအမည်" placeholderTextColor="#78807D" style={styles.input} autoFocus returnKeyType="done" onSubmitEditing={handleCreate} />
-              <Pressable accessibilityLabel="သီချင်းစာရင်းဖန်တီးပြီး သီချင်းထည့်ရန်" style={styles.createButton} onPress={handleCreate}>
+              <TextInput value={newName} onChangeText={setNewName} placeholder="Playlist name" placeholderTextColor="#78807D" style={styles.input} autoFocus returnKeyType="done" onSubmitEditing={handleCreate} />
+              <Pressable accessibilityLabel="Create a playlist and add this track" style={styles.createButton} onPress={handleCreate}>
                 <MaterialCommunityIcons name="check" size={20} color="#10130C" />
               </Pressable>
             </View>
           ) : (
             <Pressable style={styles.action} onPress={() => setShowCreate(true)}>
               <MaterialCommunityIcons name="plus-circle-outline" size={21} color="#C8F05A" />
-              <Text style={styles.actionText}>သီချင်းစာရင်းအသစ် ဖန်တီးရန်</Text>
+              <Text style={styles.actionText}>Create a new playlist</Text>
             </Pressable>
           )}
         </Pressable>

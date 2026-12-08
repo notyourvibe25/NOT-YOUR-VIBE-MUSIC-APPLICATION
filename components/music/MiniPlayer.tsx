@@ -24,7 +24,7 @@ export function MiniPlayer() {
           <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
         </View>
       </Pressable>
-      <Pressable onPress={togglePlayback} style={styles.play} accessibilityLabel={playback.playing ? "ခဏရပ်ရန်" : "ဆက်ဖွင့်ရန်"}>
+      <Pressable onPress={togglePlayback} style={styles.play} accessibilityLabel={playback.playing ? "Pause" : "Resume"}>
         <MaterialCommunityIcons name={playback.playing ? "pause" : "play"} size={25} color="#F5F7F4" />
       </Pressable>
     </View>
@@ -35,9 +35,9 @@ export function MusicTabBar({ state, navigateToTab }: NavigationProps) {
   const insets = useSafeAreaInsets();
   const bottom = Platform.OS === "web" ? 10 : Math.max(insets.bottom, 8);
   const tabs = [
-    { route: "index", label: "ပင်မ", icon: "home-variant-outline", active: "home-variant" },
-    { route: "search", label: "ရှာဖွေရန်", icon: "magnify", active: "magnify" },
-    { route: "library", label: "သီချင်းစာကြည့်တိုက်", icon: "music-box-multiple-outline", active: "music-box-multiple" },
+    { route: "index", label: "Home", icon: "home-variant-outline", active: "home-variant" },
+    { route: "search", label: "Search", icon: "magnify", active: "magnify" },
+    { route: "library", label: "Library", icon: "music-box-multiple-outline", active: "music-box-multiple" },
   ] as const;
   return (
     <View style={[styles.bar, { paddingBottom: bottom }]}>
