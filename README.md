@@ -1,30 +1,41 @@
 # NOT YOUR VIBE MUSIC
 
-**NOT YOUR VIBE MUSIC** нь Android утсанд зориулсан офлайн хөгжим тоглуулагч юм. Spotify-ийн харанхуй интерфэйсээс санаа авсан загвартай бөгөөд утсанд байгаа эсвэл хэрэглэгч өөрөө сонгосон аудио файлыг тоглуулна. Хөгжим татах, стрийминг үйлчилгээ энэ аппд байхгүй.
+**NOT YOUR VIBE MUSIC** သည် Android ဖုန်းထဲရှိ တေးသီချင်းများကို အင်တာနက်မလိုဘဲ ဖွင့်ပေးသော app ဖြစ်သည်။ အကောင့်ဝင်ရန်၊ backend သုံးရန်၊ subscription ပေးရန် မလိုပါ။ App သည် တေးဖိုင်များကို server သို့ မတင်ပါ။ Repository ထဲရှိ `server/` ဖိုင်များသည် မူလ project scaffold မှ ကျန်ခဲ့ပြီး ဤ music app က မသုံးပါ။
 
-## Боломжууд
+## လက်ရှိအသုံးပြုနိုင်သော အင်္ဂါရပ်များ
 
-- Android төхөөрөмжийн аудио сангаас дуу хайж, локал сан үүсгэх
-- Файл сонгогчоор аудио импортолж, аппын баримтын хавтаст хадгалах
-- Нэг shared player-аар тоглуулах/түр зогсоох, өмнөх/дараагийн дуу, байрлал шилжүүлэх болон дарааллыг удирдах
-- Дууг хайх, дуртайдаа хадгалах, playlist үүсгэх, дуу нэмэх/хасах
-- Home, Search, Library, Now Playing, mini-player, lock-screen болон background playback
-- NOT YOUR VIBE MUSIC launcher, adaptive icon, monochrome icon, splash дэлгэцийн брэнд
+- Home, Search, Library, mini-player နှင့် Now Playing မျက်နှာပြင်များကို မှောင်သောအရောင်အသွင်အပြင်ဖြင့် ပြင်ဆင်ထားသည်။
+- Android MediaStore မှ တေးဖိုင်များကို စာမျက်နှာလိုက် ဖတ်သည်။ တစ်ကြိမ်လျှင် ဖိုင် ၂၀၀ စီဖတ်ပြီး ၅၀၀ ပုဒ်တွင် မရပ်ပါ။ ထပ်နေသောဖိုင်များကို ဖယ်ရှားပြီး Library ကို ပြန်စစ်နိုင်သည်။
+- Android system file picker မှ အသံဖိုင်ရွေးသွင်းနိုင်သည်။ ရွေးသွင်းထားသောဖိုင်ကို app ၏ သီးသန့်သိုလှောင်ရာသို့ ကူးထားသည်။
+- ဖုန်းထဲရှိသီချင်းများကို ရှာနိုင်ပြီး ရှာဖွေမှုမှတ်တမ်းကို သိမ်းနိုင်သည်။ Favorites နှင့် playlist များကို ဖန်တီး၊ အမည်ပြောင်း၊ ဖျက်နိုင်သည်။ Playlist ထဲသို့ သီချင်းထည့်ခြင်းနှင့် ဖယ်ရှားခြင်းလည်း လုပ်နိုင်သည်။
+- သီချင်းတစ်ပုဒ်ကို queue ထဲထည့်နိုင်သည်။ Shuffle နှင့် Repeat Off, All, One ကို အသုံးပြုနိုင်သည်။
+- သီချင်းကို သတ်မှတ်ထားသောအချိန်ထိ အမှန်တကယ်ဖွင့်ပြီးမှ listening history နှင့် play count ကို မှတ်တမ်းတင်သည်။ Home တွင် မကြာသေးမီကဖွင့်ထားသောနှင့် အများဆုံးဖွင့်ထားသောသီချင်းများကို ပြသည်။
+- Android package ID သည် `com.notyourvibe.music` ဖြစ်ပြီး ဖုန်း၏ app အမည်မှာ `NOT YOUR VIBE MUSIC` ဖြစ်သည်။
+- Expo Audio ၏ နောက်ခံဖွင့်ခြင်းနှင့် lock-screen media session ဆိုင်ရာ ရွေးချယ်မှုများကို ဖွင့်ထားသည်။ Galaxy A07 ပေါ်တွင် စမ်းသပ်ထားခြင်းမရှိသေးပါ။
 
-Дууны нэр, артистын эхний танилт файлын нэрээр хийгдэнэ. `Artist - Title.ext` хэлбэрийн нэрийг уншина. Favorites, playlist, импортын жагсаалтыг төхөөрөмж дээр AsyncStorage-д хадгална.
+## Metadata နှင့် မပါဝင်သေးသော လုပ်ဆောင်ချက်များ
 
-## Хөгжүүлэлт
+လက်ရှိအသုံးပြုသော Expo Media Library API က အသံဖိုင်၏ URI၊ ဖိုင်အမည်၊ ကြာချိန်နှင့် ထည့်သွင်းခဲ့သည့်ရက်စွဲကို ဖတ်ပေးသည်။ Embedded artist, album, track number, genre နှင့် album artwork tag များကို မဖတ်ပါ။ ဖိုင်အမည်က `Artist - Title.ext` ပုံစံဖြစ်လျှင် artist နှင့် title ကို ခန့်မှန်းထုတ်ယူသည်။ Album အချက်အလက်မရသည့်သီချင်းများကို `Unknown album` ဟုပြသည်။ အဖုံးပုံမရှိသည့်အခါ app ထဲရှိ fallback ပုံကို အသုံးပြုသည်။
+
+Sleep timer၊ lyrics နှင့် `.lrc` ဖိုင်များ၊ အသံအရည်အသွေးညှိစနစ်၊ artist/album/folder အလိုက် သီးခြားကြည့်ရှုခြင်း၊ queue ထဲမှသီချင်းဖယ်ရှားခြင်း၊ အစီအစဉ်ပြောင်းခြင်းနှင့် queue ရှင်းခြင်းတို့ မပါဝင်သေးပါ။ Notification၊ lock screen၊ ဖုန်းခေါ်ဆိုမှုကြောင့် အသံရပ်နားခြင်းနှင့် Bluetooth/ကြိုးတပ်နားကြပ်တို့ကို Galaxy A07 ပေါ်တွင် မစမ်းသပ်ရသေးပါ။ ဖွင့်နိုင်သော အသံဖိုင်အမျိုးအစားများသည် Android စက်၏ အသံဖိုင်ဖတ်စနစ်နှင့် Expo Audio က ပံ့ပိုးသည့်အမျိုးအစားများပေါ် မူတည်သည်။
+
+## စစ်ဆေးခြင်းနှင့် Android APK တည်ဆောက်ခြင်း
+
+Node.js, pnpm, JDK 21 နှင့် Android SDK တပ်ဆင်ထားသော ကွန်ပျူတာတွင် project ဖိုင်တွဲမှ အောက်ပါစစ်ဆေးမှုများကို လုပ်ဆောင်ပါ:
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm check
 pnpm lint
 pnpm test
-pnpm dev
 ```
 
-`pnpm dev` нь API-г `3000`, Metro web preview-г `8081` портоор асаана. Android дээр ажиллуулахын тулд Expo runtime болон Android төхөөрөмж эсвэл emulator ашиглана. Бэлэн APK/AAB-г Manus төслийн Dashboard дахь Android native build урсгалаар үүсгэнэ. Энэ repository нь аппын эх код юм.
+Expo source မှ Android native project ကို ထုတ်ပြီး debug APK တည်ဆောက်ပါ:
 
-## Технологи
+```bash
+pnpm exec expo prebuild --platform android
+cd android
+./gradlew assembleDebug
+```
 
-Expo SDK 58 · Expo Router · React Native · TypeScript · `expo-audio` · `expo-media-library` · `expo-document-picker` · AsyncStorage
+APK သည် `android/app/build/outputs/apk/debug/app-debug.apk` တွင် ထွက်လာမည်။ Android SDK platform နှင့် build tools ကိုလည်း တပ်ဆင်ထားရမည်။ Galaxy A07 တွင် တင်ရန် APK ကို ဖုန်းသို့ ကူးပြီး ဖွင့်ပါ။ Android က ခွင့်ပြုချက်တောင်းလျှင် APK ဖွင့်သည့် app အတွက် တပ်ဆင်ခွင့်ကို ဖွင့်ပေးပါ။

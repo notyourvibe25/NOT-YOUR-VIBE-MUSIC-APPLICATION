@@ -6,6 +6,10 @@ export type Track = {
   album: string;
   duration: number;
   source: "device" | "import";
+  filename?: string;
+  dateAdded?: number;
+  albumArtist?: string;
+  genre?: string;
 };
 
 export type Playlist = {
@@ -15,4 +19,8 @@ export type Playlist = {
   createdAt: number;
 };
 
-export type LibraryPermission = "unknown" | "granted" | "denied" | "unsupported";
+export type LibraryPermission =
+  | "unknown"
+  | "granted"
+  | "denied"
+  | "unsupported";
