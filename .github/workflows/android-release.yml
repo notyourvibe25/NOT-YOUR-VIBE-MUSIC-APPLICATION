@@ -58,9 +58,12 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" --install \
             "platform-tools" \
-            "platforms;android-${ANDROID_COMPILE_SDK}" \
+            "platforms;android-${ANDROID_COMPILE_SDK}.0" \
             "build-tools;${ANDROID_BUILD_TOOLS}" \
             "ndk;${ANDROID_NDK_VERSION}"
+          if [ ! -e "$ANDROID_HOME/platforms/android-${ANDROID_COMPILE_SDK}" ] && [ -d "$ANDROID_HOME/platforms/android-${ANDROID_COMPILE_SDK}.0" ]; then
+            ln -s "android-${ANDROID_COMPILE_SDK}.0" "$ANDROID_HOME/platforms/android-${ANDROID_COMPILE_SDK}"
+          fi
 
       - name: Set up pnpm
         run: |
