@@ -1,0 +1,91 @@
+name: Android release APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/android-release.yml
+      - app.config.ts
+      - package.json
+      - pnpm-lock.yaml
+      - app/**
+      - components/**
+      - lib/**
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "21"
+  ANDROID_COMPILE_SDK: "37"
+  ANDROID_BUILD_TOOLS: "37.0.0"
+  ANDROID_NDK_VERSION: "27.1.12297006"
+
+jobs:
+  android-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-${ANDROID_COMPILE_SDK}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}" \
+            "ndk;${ANDROID_NDK_VERSION}"
+
+      - name: Set up pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.12.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check, lint and tests
+        run: |
+          pnpm check
+          pnpm lint
+          pnpm test
+
+      - name: Generate Android project
+        run: pnpm exec expo prebuild --platform android --no-install
+
+      - name: Generate React Native autolinking metadata
+        run: |
+          mkdir -p android/build/generated/autolinking
+          pnpm exec expo-modules-autolinking react-native-config \
+            --platform android \
+            --project-root "$GITHUB_WORKSPACE" \
+            --json > android/build/generated/autolinking/autolinking.json
+
+      - name: Build standalone release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --max-workers=4 --console=plain
+
+      - name: Upload standalone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOT-YOUR-VIBE-MUSIC-release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

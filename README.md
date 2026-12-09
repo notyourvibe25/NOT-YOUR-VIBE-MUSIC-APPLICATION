@@ -38,7 +38,7 @@ cd android
 ./gradlew assembleRelease
 ```
 
-Release APK ဖိုင်သည် `android/app/build/outputs/apk/release/app-release.apk` တွင် ထွက်လာမည်။ Android SDK platform နှင့် build tools များကိုလည်း တပ်ဆင်ထားရန် လိုအပ်သည်။ Linux ARM64 စက်တွင် Hermes compiler မရှိပါက `android/gradle.properties` ဖိုင်ထဲရှိ `hermesEnabled=true` ကို `false` သို့ ပြောင်းပြီး JSC engine ဖြင့် ပြန်တည်ဆောက်ပါ။
+Release APK ဖိုင်သည် `android/app/build/outputs/apk/release/app-release.apk` တွင် ထွက်လာမည်။ Android SDK platform, build tools, NDK болон JDK 21 хэрэгтэй. Linux ARM64 дээр project-ийн Hermes compiler нь x86-64 binary тул x86-64 Linux орчин ашиглана; Hermes-ийг унтраах нь баталгаатай JSC fallback биш.
 
 Development APK ထုတ်ရန် `./gradlew assembleDebug` ကို အသုံးပြုပါ။ Debug APK သည် Metro development server နှင့် ချိတ်ဆက်၍ app code ကို ဖတ်သောကြောင့် standalone install ဖိုင်မဟုတ်ပါ။
 
@@ -54,4 +54,7 @@ Android `minSdkVersion` ကို API 26 (Android 8.0) သတ်မှတ်ထ�
 
 ## စစ်ဆေးမှုရလဒ်
 
-2026-12-09 တွင် `pnpm check`, `pnpm lint`, `pnpm test` နှင့် `expo prebuild --platform android --no-install` အောင်မြင်ခဲ့သည်။ Unit tests 28 ခုအောင်မြင်ပြီး 1 ခု skip ဖြစ်ခဲ့သည်။ `assembleRelease` စမ်းသပ်မှုက React Native autolinking ဖိုင် `android/build/generated/autolinking/autolinking.json` မရှိသောကြောင့် configuration အဆင့်တွင် ရပ်သွားခဲ့ပြီး Android SDK လည်း ပတ်ဝန်းကျင်တွင် မသတ်မှတ်ထားပါ။ APK မထုတ်နိုင်ခဲ့ပါ။ APK runtime စမ်းသပ်မှု၊ startup crash log စိစစ်မှု၊ Android 8–17 device matrix နှင့် OEM စမ်းသပ်မှုများ မလုပ်ရသေးပါ။ ထို့ကြောင့် မူလ APK ၏ crash root cause ကို အတည်ပြုပြင်ပြီးပြီဟု မဆိုနိုင်ပါ။
+2026-12-09-д `pnpm check`, `pnpm lint`, `pnpm test` болон `expo prebuild --platform android --no-install` амжилттай байсан; 28 unit test passed, 1 skipped. Android SDK/NDK болон JDK 21 суулгасны дараа `assembleRelease` JS bundle/native compilation хүртэл хүрсэн боловч ARM64 sandbox дээрх x86-64 Hermes/NDK emulation удааширч APK хүртэл дуусаагүй. Autolinking JSON үүсгэх алхмыг GitHub Actions workflow-д нэмсэн. Workflow хараахан ажиллуулаагүй; APK үүсээгүй. APK runtime, startup crash log/root-cause analysis, Android 8–17 болон OEM device tests хийгдээгүй тул startup crash засагдсан гэж дүгнээгүй.
+
+
+GitHub Actions дахь **Android release APK** workflow-ийг гараар ажиллуулах эсвэл `main` дахь build-related өөрчлөлтийн дараа ажиллуулна. Амжилттай дуусвал Actions run-ийн Artifacts хэсгээс `NOT-YOUR-VIBE-MUSIC-release-APK` татаж болно. Workflow нь type check, lint, unit tests, Expo prebuild болон standalone release APK build хийнэ.
