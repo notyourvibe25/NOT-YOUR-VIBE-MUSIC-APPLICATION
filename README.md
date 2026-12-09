@@ -38,7 +38,7 @@ cd android
 ./gradlew assembleRelease
 ```
 
-Release APK ဖိုင်သည် `android/app/build/outputs/apk/release/app-release.apk` တွင် ထွက်လာမည်။ Android SDK platform, build tools, NDK болон JDK 21 хэрэгтэй. Linux ARM64 дээр project-ийн Hermes compiler нь x86-64 binary тул x86-64 Linux орчин ашиглана; Hermes-ийг унтраах нь баталгаатай JSC fallback биш.
+Release APK ဖိုင်သည် `android/app/build/outputs/apk/release/app-release.apk` တွင် ထွက်လာမည်။ Android SDK platform, build tools, NDK နှင့် JDK 21 လိုအပ်သည်။ GitHub Actions မှရသော APK သည် standalone ဖြစ်ပြီး JS bundle ကို အတွင်းတွင် ထည့်သွင်းထားသည်။ လက်ရှိ Gradle စီစဉ်မှုသည် release variant ကို debug keystore ဖြင့် လက်မှတ်ထိုးထားသောကြောင့် စမ်းသပ်သွင်းသုံးရန်သာ ဖြစ်သည်။ Play Store နှင့် production ဖြန့်ချိမှုအတွက် private release keystore မသတ်မှတ်ထားပါ။ Linux ARM64 တွင် Hermes compiler သည် x86-64 binary ဖြစ်သောကြောင့် x86-64 Linux ပတ်ဝန်းကျင်ကို သုံးပါ။ Hermes ကို ပိတ်ခြင်းသည် JSC fallback ကို သုံးနိုင်မည်ဟု အာမခံထားခြင်း မဟုတ်ပါ။
 
 Development APK ထုတ်ရန် `./gradlew assembleDebug` ကို အသုံးပြုပါ။ Debug APK သည် Metro development server နှင့် ချိတ်ဆက်၍ app code ကို ဖတ်သောကြောင့် standalone install ဖိုင်မဟုတ်ပါ။
 
@@ -46,7 +46,7 @@ Galaxy A07 တွင် install လုပ်ရန် release APK ကို ဖ�
 
 ## Android compatibility နှင့် ခွင့်ပြုချက်များ
 
-Android `minSdkVersion` ကို API 26 (Android 8.0) သတ်မှတ်ထားသည်။ Android 8.0 အောက်တွင် install မလုပ်နိုင်ပါ။ Expo SDK 58 က ထုတ်ပေးသော `targetSdkVersion` ကို အသုံးပြုသည်။ Android 13+ တွင် `READ_MEDIA_AUDIO` နှင့် notification permission များကို Android/Expo API ဖြင့် ကိုင်တွယ်သည်။ Android 14+ foreground-service စည်းမျဉ်းများကို Expo Audio native plugin က သတ်မှတ်ပေးသော်လည်း device ပေါ်တွင် background playback/lock-screen ကို မစမ်းသပ်ရသေးပါ။ API 37 (Android 17) နှင့် စက်ပစ္စည်းများကိုလည်း မစမ်းသပ်ထားပါ။ Samsung, Xiaomi, OPPO နှင့် အခြားထုတ်လုပ်သူများ၏ battery saver က background playback ကို ရပ်တန့်နိုင်ပြီး Settings ထဲတွင် battery optimization ကို ချိန်ညှိရနိုင်သည်။ Core playback သည် brand-specific API မသုံးပါ။
+Android `minSdkVersion` သည် API 26 (Android 8.0)၊ `targetSdkVersion` သည် API 36၊ `compileSdkVersion` သည် API 37 ဖြစ်သည်။ Build အောင်မြင်ခြင်းသည် Android 8–17 စက်များပေါ်တွင် runtime စမ်းသပ်ပြီးကြောင်း မဆိုလိုပါ။ Android 13 နှင့်အထက်တွင် media နှင့် notification ခွင့်ပြုချက်များကို Android/Expo API များဖြင့် ကိုင်တွယ်ထားသည်။ Galaxy A07 အပါအဝင် Android 8–17 နှင့် Samsung/Xiaomi/OPPO စက်များတွင် playback၊ foreground service၊ lock screen နှင့် permission flow များကို မစမ်းသပ်ရသေးပါ။ ထုတ်လုပ်သူ၏ battery saver သည် နောက်ခံတေးဖွင့်မှုကို ရပ်တန့်စေနိုင်သည်။
 
 ## Native home-screen widget အခြေအနေ
 
@@ -54,7 +54,8 @@ Android `minSdkVersion` ကို API 26 (Android 8.0) သတ်မှတ်ထ�
 
 ## စစ်ဆေးမှုရလဒ်
 
-2026-12-09-д `pnpm check`, `pnpm lint`, `pnpm test` болон `expo prebuild --platform android --no-install` амжилттай байсан; 28 unit test passed, 1 skipped. Android SDK/NDK болон JDK 21 суулгасны дараа `assembleRelease` JS bundle/native compilation хүртэл хүрсэн боловч ARM64 sandbox дээрх x86-64 Hermes/NDK emulation удааширч APK хүртэл дуусаагүй. Autolinking JSON үүсгэх алхмыг GitHub Actions workflow-д нэмсэн. Workflow хараахан ажиллуулаагүй; APK үүсээгүй. APK runtime, startup crash log/root-cause analysis, Android 8–17 болон OEM device tests хийгдээгүй тул startup crash засагдсан гэж дүгнээгүй.
+2026-12-10-нд GitHub Actions run [#48373184839](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48373184839) амжилттай дууссан။ `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm lint`, `pnpm test`, Expo prebuild, React Native autolinking metadata үүсгэх болон `assembleRelease` алхмууд бүгд амжилттай. Нийт 28 тест тэнцэж, 1 тест алгасагдсан. APK-ийн хэмжээ 55,981,216 byte; package ID `com.notyourvibe.music`, app label `NOT YOUR VIBE MUSIC`, min SDK 26, target SDK 36, compile SDK 37 байна. APK signature шалгалт тэнцсэн бөгөөд ашигласан гэрчилгээ нь debug keystore-ийнх. GitHub runner дээр API 37 багцыг `android-37.0` нэрээр суулгаж, Gradle-ийн хүлээдэг `android-37` замтай холбох symbolic link үүсгэсэн.
 
+Startup crash-ийн бодит root cause оношлогдоогүй. Runtime logcat болон бодит Android төхөөрөмж дээр нээж туршсан үр дүн байхгүй. Startup crash засагдсан гэж үзэх боломжгүй. Android 8–17 болон үйлдвэрлэгч тус бүрийн battery, notification, background behavior баталгаажаагүй.
 
-GitHub Actions дахь **Android release APK** workflow-ийг гараар ажиллуулах эсвэл `main` дахь build-related өөрчлөлтийн дараа ажиллуулна. Амжилттай дуусвал Actions run-ийн Artifacts хэсгээс `NOT-YOUR-VIBE-MUSIC-release-APK` татаж болно. Workflow нь type check, lint, unit tests, Expo prebuild болон standalone release APK build хийнэ.
+GitHub Actions дахь **Android release APK** workflow-ийг гараар ажиллуулах эсвэл `main` салбар дахь build-тэй холбоотой өөрчлөлтийн дараа ажиллуулна. Амжилттай run-ийн Artifacts хэсгээс `NOT-YOUR-VIBE-MUSIC-release-APK` нэртэй файлыг татаж болно. Хамгийн сүүлд шалгасан artifact [#48373184839](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48373184839)-д байна.
