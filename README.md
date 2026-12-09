@@ -43,3 +43,15 @@ Release APK ဖိုင်သည် `android/app/build/outputs/apk/release/app-
 Development APK ထုတ်ရန် `./gradlew assembleDebug` ကို အသုံးပြုပါ။ Debug APK သည် Metro development server နှင့် ချိတ်ဆက်၍ app code ကို ဖတ်သောကြောင့် standalone install ဖိုင်မဟုတ်ပါ။
 
 Galaxy A07 တွင် install လုပ်ရန် release APK ကို ဖုန်းထဲသို့ ကူးပြီး ဖွင့်ပါ။ Android က ခွင့်ပြုချက်တောင်းလျှင် APK ဖွင့်ရန် အသုံးပြုသည့် app ကို install ခွင့်ပြုပါ။
+
+## Android compatibility နှင့် ခွင့်ပြုချက်များ
+
+Android `minSdkVersion` ကို API 26 (Android 8.0) သတ်မှတ်ထားသည်။ Android 8.0 အောက်တွင် install မလုပ်နိုင်ပါ။ Expo SDK 58 က ထုတ်ပေးသော `targetSdkVersion` ကို အသုံးပြုသည်။ Android 13+ တွင် `READ_MEDIA_AUDIO` နှင့် notification permission များကို Android/Expo API ဖြင့် ကိုင်တွယ်သည်။ Android 14+ foreground-service စည်းမျဉ်းများကို Expo Audio native plugin က သတ်မှတ်ပေးသော်လည်း device ပေါ်တွင် background playback/lock-screen ကို မစမ်းသပ်ရသေးပါ။ API 37 (Android 17) နှင့် စက်ပစ္စည်းများကိုလည်း မစမ်းသပ်ထားပါ။ Samsung, Xiaomi, OPPO နှင့် အခြားထုတ်လုပ်သူများ၏ battery saver က background playback ကို ရပ်တန့်နိုင်ပြီး Settings ထဲတွင် battery optimization ကို ချိန်ညှိရနိုင်သည်။ Core playback သည် brand-specific API မသုံးပါ။
+
+## Native home-screen widget အခြေအနေ
+
+ဤ version တွင် Android launcher ၏ Widgets menu မှ install လုပ်နိုင်သော native AppWidget **မပါဝင်သေးပါ**။ App အတွင်းရှိ mini-player သည် launcher widget မဟုတ်ပါ။ Native widget ကို တည်ဆောက်ပြီး အမှန်တကယ် playback session နှင့်ချိတ်ဆက် စမ်းသပ်ခြင်းမပြီးသေးပါ။
+
+## စစ်ဆေးမှုရလဒ်
+
+2026-12-09 တွင် `pnpm check`, `pnpm lint`, `pnpm test` နှင့် `expo prebuild --platform android --no-install` အောင်မြင်ခဲ့သည်။ Unit tests 28 ခုအောင်မြင်ပြီး 1 ခု skip ဖြစ်ခဲ့သည်။ `assembleRelease` စမ်းသပ်မှုက React Native autolinking ဖိုင် `android/build/generated/autolinking/autolinking.json` မရှိသောကြောင့် configuration အဆင့်တွင် ရပ်သွားခဲ့ပြီး Android SDK လည်း ပတ်ဝန်းကျင်တွင် မသတ်မှတ်ထားပါ။ APK မထုတ်နိုင်ခဲ့ပါ။ APK runtime စမ်းသပ်မှု၊ startup crash log စိစစ်မှု၊ Android 8–17 device matrix နှင့် OEM စမ်းသပ်မှုများ မလုပ်ရသေးပါ။ ထို့ကြောင့် မူလ APK ၏ crash root cause ကို အတည်ပြုပြင်ပြီးပြီဟု မဆိုနိုင်ပါ။
