@@ -30,12 +30,16 @@ pnpm lint
 pnpm test
 ```
 
-Expo source မှ Android native project ကို ထုတ်ပြီး debug APK တည်ဆောက်ပါ:
+Expo source မှ Android native project ကို ဖန်တီးပြီး JavaScript bundle ပါဝင်သည့် standalone release APK ကို အောက်ပါ command များဖြင့် တည်ဆောက်နိုင်သည်:
 
 ```bash
 pnpm exec expo prebuild --platform android
 cd android
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-APK သည် `android/app/build/outputs/apk/debug/app-debug.apk` တွင် ထွက်လာမည်။ Android SDK platform နှင့် build tools ကိုလည်း တပ်ဆင်ထားရမည်။ Galaxy A07 တွင် တင်ရန် APK ကို ဖုန်းသို့ ကူးပြီး ဖွင့်ပါ။ Android က ခွင့်ပြုချက်တောင်းလျှင် APK ဖွင့်သည့် app အတွက် တပ်ဆင်ခွင့်ကို ဖွင့်ပေးပါ။
+Release APK ဖိုင်သည် `android/app/build/outputs/apk/release/app-release.apk` တွင် ထွက်လာမည်။ Android SDK platform နှင့် build tools များကိုလည်း တပ်ဆင်ထားရန် လိုအပ်သည်။ Linux ARM64 စက်တွင် Hermes compiler မရှိပါက `android/gradle.properties` ဖိုင်ထဲရှိ `hermesEnabled=true` ကို `false` သို့ ပြောင်းပြီး JSC engine ဖြင့် ပြန်တည်ဆောက်ပါ။
+
+Development APK ထုတ်ရန် `./gradlew assembleDebug` ကို အသုံးပြုပါ။ Debug APK သည် Metro development server နှင့် ချိတ်ဆက်၍ app code ကို ဖတ်သောကြောင့် standalone install ဖိုင်မဟုတ်ပါ။
+
+Galaxy A07 တွင် install လုပ်ရန် release APK ကို ဖုန်းထဲသို့ ကူးပြီး ဖွင့်ပါ။ Android က ခွင့်ပြုချက်တောင်းလျှင် APK ဖွင့်ရန် အသုံးပြုသည့် app ကို install ခွင့်ပြုပါ။
