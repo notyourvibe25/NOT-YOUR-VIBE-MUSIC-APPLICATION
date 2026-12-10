@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Artwork } from "@/components/music/Artwork";
 import { TrackActionsModal } from "@/components/music/TrackActionsModal";
 import { TrackRow } from "@/components/music/TrackRow";
+import { TimeVibeSection } from "@/components/music/TimeVibeSection";
 import { useMusic } from "@/lib/music/MusicProvider";
 import type { Track } from "@/lib/music/types";
 
@@ -254,6 +255,8 @@ export default function HomeScreen() {
             />
           </Pressable>
         </View>
+
+        <TimeVibeSection />
 
         {recentTracks.length > 0 && (
           <View style={styles.section}>

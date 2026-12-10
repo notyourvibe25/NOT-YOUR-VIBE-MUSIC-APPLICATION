@@ -36,6 +36,9 @@ export default function PlayerScreen() {
     queue,
     queueIndex,
     playFromQueue,
+    removeFromQueue,
+    moveQueueItem,
+    clearQueue,
     favorites,
     toggleFavorite,
     shuffleEnabled,
@@ -272,6 +275,17 @@ export default function PlayerScreen() {
                 <Text style={styles.queueTitle}>Queue</Text>
               </View>
               <Pressable
+                onPress={clearQueue}
+                disabled={!queue.length}
+                accessibilityLabel="Clear queue"
+                style={({ pressed }) => [
+                  styles.clearQueue,
+                  (!queue.length || pressed) && { opacity: 0.45 },
+                ]}
+              >
+                <Text style={styles.clearQueueText}>Clear</Text>
+              </Pressable>
+              <Pressable
                 onPress={() => setShowQueue(false)}
                 style={styles.close}
               >
@@ -287,39 +301,66 @@ export default function PlayerScreen() {
               showsVerticalScrollIndicator={false}
             >
               {queue.map((track, index) => (
-                <Pressable
-                  key={`${track.id}-${index}`}
-                  onPress={() => {
-                    playFromQueue(index);
-                    setShowQueue(false);
-                  }}
-                  style={styles.queueTrack}
-                >
-                  <Artwork track={track} size={48} index={index} />
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.queueTrackTitle,
-                        index === queueIndex && { color: "#C8F05A" },
-                      ]}
+                <View key={`${track.id}-${index}`} style={styles.queueTrack}>
+                  <Pressable
+                    onPress={() => {
+                      playFromQueue(index);
+                      setShowQueue(false);
+                    }}
+                    style={styles.queueTrackMain}
+                    accessibilityLabel={`Play ${track.title}`}
+                  >
+                    <Artwork track={track} size={44} index={index} />
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.queueTrackTitle,
+                          index === queueIndex && { color: "#C8F05A" },
+                        ]}
+                      >
+                        {track.title}
+                      </Text>
+                      <Text numberOfLines={1} style={styles.queueArtist}>
+                        {track.artist}
+                      </Text>
+                    </View>
+                    {index === queueIndex ? (
+                      <MaterialCommunityIcons
+                        name="volume-high"
+                        size={19}
+                        color="#C8F05A"
+                      />
+                    ) : (
+                      <Text style={styles.queueNumber}>{index + 1}</Text>
+                    )}
+                  </Pressable>
+                  <View style={styles.queueActions}>
+                    <Pressable
+                      onPress={() => moveQueueItem(index, index - 1)}
+                      disabled={index === 0}
+                      accessibilityLabel={`Move ${track.title} up`}
+                      style={[styles.queueAction, index === 0 && { opacity: 0.35 }]}
                     >
-                      {track.title}
-                    </Text>
-                    <Text numberOfLines={1} style={styles.queueArtist}>
-                      {track.artist}
-                    </Text>
+                      <MaterialCommunityIcons name="chevron-up" size={19} color="#C8F05A" />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => moveQueueItem(index, index + 1)}
+                      disabled={index === queue.length - 1}
+                      accessibilityLabel={`Move ${track.title} down`}
+                      style={[styles.queueAction, index === queue.length - 1 && { opacity: 0.35 }]}
+                    >
+                      <MaterialCommunityIcons name="chevron-down" size={19} color="#C8F05A" />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => removeFromQueue(index)}
+                      accessibilityLabel={`Remove ${track.title} from queue`}
+                      style={styles.queueAction}
+                    >
+                      <MaterialCommunityIcons name="close" size={18} color="#F09C85" />
+                    </Pressable>
                   </View>
-                  {index === queueIndex ? (
-                    <MaterialCommunityIcons
-                      name="volume-high"
-                      size={19}
-                      color="#C8F05A"
-                    />
-                  ) : (
-                    <Text style={styles.queueNumber}>{index + 1}</Text>
-                  )}
-                </Pressable>
+                </View>
               ))}
               {!queue.length && (
                 <Text style={styles.queueEmpty}>Your queue is empty.</Text>
@@ -543,6 +584,8 @@ const styles = StyleSheet.create({
     fontSize: 21,
     marginTop: 3,
   },
+  clearQueue: { minHeight: 36, justifyContent: "center", paddingHorizontal: 8 },
+  clearQueueText: { color: "#F09C85", fontSize: 11, fontWeight: "700" },
   close: {
     width: 38,
     height: 38,
@@ -553,8 +596,11 @@ const styles = StyleSheet.create({
     minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 6,
   },
+  queueTrackMain: { flex: 1, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10 },
+  queueActions: { flexDirection: "row", alignItems: "center", gap: 0 },
+  queueAction: { width: 30, height: 40, alignItems: "center", justifyContent: "center" },
   queueTrackTitle: { color: "#E3E7E2", fontSize: 13, fontWeight: "700" },
   queueArtist: { color: "#8A938E", fontSize: 11 },
   queueNumber: {

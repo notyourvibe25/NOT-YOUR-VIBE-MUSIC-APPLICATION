@@ -87,6 +87,9 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-asset",
+    "expo-image",
+    "expo-secure-store",
+    "expo-status-bar",
     "expo-router",
     ["expo-media-library", { granularPermissions: ["audio"] }],
     [

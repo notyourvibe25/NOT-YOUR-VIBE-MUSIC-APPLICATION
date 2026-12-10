@@ -17,7 +17,7 @@
 
 လက်ရှိအသုံးပြုသော Expo Media Library API က အသံဖိုင်၏ URI၊ ဖိုင်အမည်၊ ကြာချိန်နှင့် ထည့်သွင်းခဲ့သည့်ရက်စွဲကို ဖတ်ပေးသည်။ Embedded artist, album, track number, genre နှင့် album artwork tag များကို မဖတ်ပါ။ ဖိုင်အမည်က `Artist - Title.ext` ပုံစံဖြစ်လျှင် artist နှင့် title ကို ခန့်မှန်းထုတ်ယူသည်။ Album အချက်အလက်မရသည့်သီချင်းများကို `Unknown album` ဟုပြသည်။ အဖုံးပုံမရှိသည့်အခါ app ထဲရှိ fallback ပုံကို အသုံးပြုသည်။
 
-Sleep timer၊ lyrics နှင့် `.lrc` ဖိုင်များ၊ အသံအရည်အသွေးညှိစနစ်၊ artist/album/folder အလိုက် သီးခြားကြည့်ရှုခြင်း၊ queue ထဲမှသီချင်းဖယ်ရှားခြင်း၊ အစီအစဉ်ပြောင်းခြင်းနှင့် queue ရှင်းခြင်းတို့ မပါဝင်သေးပါ။ Notification၊ lock screen၊ ဖုန်းခေါ်ဆိုမှုကြောင့် အသံရပ်နားခြင်းနှင့် Bluetooth/ကြိုးတပ်နားကြပ်တို့ကို Galaxy A07 ပေါ်တွင် မစမ်းသပ်ရသေးပါ။ ဖွင့်နိုင်သော အသံဖိုင်အမျိုးအစားများသည် Android စက်၏ အသံဖိုင်ဖတ်စနစ်နှင့် Expo Audio က ပံ့ပိုးသည့်အမျိုးအစားများပေါ် မူတည်သည်။
+Sleep timer၊ lyrics နှင့် `.lrc` ဖိုင်များ၊ အသံအရည်အသွေးညှိစနစ်နှင့် artist/album/folder အလိုက် သီးခြားကြည့်ရှုခြင်းတို့ မပါဝင်သေးပါ။ Notification၊ lock screen၊ ဖုန်းခေါ်ဆိုမှုကြောင့် အသံရပ်နားခြင်းနှင့် Bluetooth/ကြိုးတပ်နားကြပ်တို့ကို Galaxy A07 ပေါ်တွင် မစမ်းသပ်ရသေးပါ။ ဖွင့်နိုင်သော အသံဖိုင်အမျိုးအစားများသည် Android စက်၏ အသံဖိုင်ဖတ်စနစ်နှင့် Expo Audio က ပံ့ပိုးသည့်အမျိုးအစားများပေါ် မူတည်သည်။
 
 ## စစ်ဆေးခြင်းနှင့် Android APK တည်ဆောက်ခြင်း
 
@@ -59,3 +59,17 @@ Android `minSdkVersion` သည် API 26 (Android 8.0)၊ `targetSdkVersion` သ
 Startup crash-ийн бодит root cause оношлогдоогүй. Runtime logcat болон бодит Android төхөөрөмж дээр нээж туршсан үр дүн байхгүй. Startup crash засагдсан гэж үзэх боломжгүй. Android 8–17 болон үйлдвэрлэгч тус бүрийн battery, notification, background behavior баталгаажаагүй.
 
 GitHub Actions дахь **Android release APK** workflow-ийг гараар ажиллуулах эсвэл `main` салбар дахь build-тэй холбоотой өөрчлөлтийн дараа ажиллуулна. Амжилттай run-ийн Artifacts хэсгээс `NOT-YOUR-VIBE-MUSIC-release-APK` нэртэй файлыг татаж болно. Хамгийн сүүлд шалгасан artifact [#48373184839](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48373184839)-д байна.
+
+
+## Feature branch — ဒေသစံတော်ချိန်အကြံပြုချက်နှင့် queue update (2026-12-11)
+
+`feat/local-time-recommendations` branch သည် GitHub `main` ၏ မူလလုပ်ဆောင်ချက်များနှင့် Burmese စာတမ်းများကို ထိန်းသိမ်းပြီး အောက်ပါအင်္ဂါရပ်များကို ထည့်သွင်းထားသည်။ ဤ branch သည် `main` မဟုတ်ပါ။
+
+- Home ရှိ **YOUR VIBE RIGHT NOW** သည် ဖုန်း၏ local timezone အချိန်ကို ပြပြီး Early Morning (05:00–08:59), Morning (09:00–11:59), Afternoon (12:00–16:59), Evening (17:00–19:59), Night (20:00–23:59) နှင့် Late Night (00:00–04:59) အလိုက် အကြံပြုသည်။ Mood ကို ကာလတစ်ခုချင်းစီအလိုက် ပြင်ဆင်ပြီး စက်ပေါ်တွင် သိမ်းနိုင်သည်။
+- အကြံပြုချက်များသည် စက်တွင် အမှန်တကယ်ရှိသော playable သီချင်းများကိုသာ သုံးပြီး favorite, listening history, play count နှင့် like/dislike feedback ကို အခြေခံသည့် local rule-based ranking ဖြစ်သည်။ Refresh သည် မကြာသေးမီကပြသထားသောသီချင်းများကို ရှောင်ရန် ကြိုးစားသည်။ စာကြည့်တိုက်ဗလာ သို့မဟုတ် သေးငယ်လျှင် fallback စာသားပြသည်။ Cloud AI/API မသုံးပါ။
+- အကြံပြုချက်များကို Playlist အဖြစ်သိမ်းနိုင်ပြီး Library မှ သီချင်းများထပ်ထည့်/ဖယ်ရှားခြင်း၊ အမည်ပြောင်းခြင်း၊ ဖျက်ခြင်းနှင့် ဖွင့်ခြင်းတို့ လုပ်နိုင်သည်။ Track menu တွင် Play Next ပါဝင်သည်။
+- Queue ကို စက်ပေါ်တွင် သိမ်းထားပြီး track ထည့်ခြင်း၊ နောက်တစ်ပုဒ်အဖြစ်ထားခြင်း၊ ဖယ်ရှားခြင်း၊ အစီအစဉ်ပြောင်းခြင်းနှင့် ရှင်းခြင်းတို့ လုပ်နိုင်သည်။ Timestamp ပါ listening history သည် စတင်ဖွင့်ရုံ သို့မဟုတ် seek လုပ်ရုံကြောင့် မမှတ်တမ်းတင်ဘဲ သတ်မှတ်ထားသော အမှန်တကယ် playback အချိန်ပြည့်မှတ်တမ်းတင်သည်။
+
+ဤ feature branch အတွက် `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm lint`, `pnpm test` (57 passed, 1 skipped), `npx expo install --check` (dependencies up to date), `npx expo-doctor@latest` (20/20 checks passed) နှင့် `pnpm exec expo prebuild --platform android --no-install` အောင်မြင်ခဲ့သည်။ Expo SDK 58 နှင့် ကိုက်ညီစေရန် package versions၊ lockfile နှင့် config plugins များကို SDK အကြံပြုချက်အတိုင်း ပြင်ဆင်ထားသည်။
+
+APK-ийг ဤ feature branch မှ build လုပ်ခြင်း၊ signature နှင့် installability အတည်ပြုခြင်း မလုပ်ရသေးပါ။ အထက်တွင်ဖော်ပြထားသော historical run [#48373184839](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48373184839) သည် ဤ branch မတိုင်မီရှိ GitHub `main` code ၏ build ဖြစ်ပြီး ဤ branch အတွက် APK မဟုတ်ပါ။ Galaxy A07 သို့မဟုတ် အခြား Android စက်ပေါ်တွင် စမ်းသပ်ထားခြင်းမရှိပါ။

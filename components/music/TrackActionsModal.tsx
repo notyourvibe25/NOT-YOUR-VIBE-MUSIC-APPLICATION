@@ -29,6 +29,7 @@ export function TrackActionsModal({
     toggleFavorite,
     isFavorite,
     addToQueue,
+    playNextInQueue,
     addTrackToPlaylist,
     removeTrackFromPlaylist,
     createPlaylist,
@@ -91,6 +92,20 @@ export function TrackActionsModal({
                 ? "Remove from favorites"
                 : "Add to favorites"}
             </Text>
+          </Pressable>
+          <Pressable
+            style={styles.action}
+            onPress={() => {
+              playNextInQueue(track);
+              finish();
+            }}
+          >
+            <MaterialCommunityIcons
+              name="playlist-play"
+              size={22}
+              color="#C8F05A"
+            />
+            <Text style={styles.actionText}>Play next</Text>
           </Pressable>
           <Pressable
             style={styles.action}

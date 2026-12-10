@@ -26,22 +26,68 @@ import {
 import { Platform } from "react-native";
 
 import type { LibraryPermission, Playlist, Track } from "@/lib/music/types";
+import type { PlayHistoryEntry, TrackFeedback } from "@/lib/music/time-vibe";
 import {
-  getPlayHistoryThreshold,
-  parseTrackFilename,
-} from "@/lib/music/music-utils";
+  getIndexAfterQueueMove,
+  getIndexAfterQueueRemoval,
+  insertQueueNext,
+  moveQueueItem as moveQueueItemInList,
+  removeQueueItem,
+} from "@/lib/music/queue";
+import { shouldRecordPlay } from "@/lib/music/play-history";
+import { parseTrackFilename } from "@/lib/music/music-utils";
 
 const STORAGE_KEYS = {
   favorites: "nyv:favorites:v1",
   playlists: "nyv:playlists:v1",
   imports: "nyv:imports:v1",
   history: "nyv:history:v1",
+  playHistory: "nyv:play-history:v1",
   playCounts: "nyv:play-counts:v1",
   searches: "nyv:searches:v1",
+  playback: "nyv:playback:v1",
+  feedback: "nyv:track-feedback:v1",
 };
 const SCAN_PAGE_SIZE = 200;
 const PLAY_HISTORY_LIMIT = 100;
 const RECENT_SEARCH_LIMIT = 8;
+const TIMESTAMPED_HISTORY_LIMIT = 200;
+
+type RepeatMode = "off" | "all" | "one";
+type SavedPlayback = {
+  queue: Track[];
+  queueIndex: number;
+  shuffleEnabled: boolean;
+  repeatMode: RepeatMode;
+};
+
+function isStoredTrack(value: unknown): value is Track {
+  if (!value || typeof value !== "object") return false;
+  const track = value as Partial<Track>;
+  return typeof track.id === "string" && !!track.id.trim()
+    && typeof track.uri === "string" && !!track.uri.trim()
+    && typeof track.title === "string" && typeof track.artist === "string"
+    && typeof track.album === "string";
+}
+
+function sanitizePlayHistory(value: unknown): PlayHistoryEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry): entry is PlayHistoryEntry =>
+    !!entry && typeof entry === "object"
+    && typeof entry.trackId === "string" && !!entry.trackId.trim()
+    && typeof entry.playedAt === "number" && Number.isFinite(entry.playedAt),
+  ).slice(0, TIMESTAMPED_HISTORY_LIMIT);
+}
+
+function sanitizeFeedback(value: unknown): TrackFeedback {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, number] =>
+      typeof entry[1] === "number" && Number.isFinite(entry[1])
+      && (entry[1] === -1 || entry[1] === 0 || entry[1] === 1),
+    ),
+  );
+}
 
 type MusicContextValue = {
   tracks: Track[];
@@ -49,7 +95,9 @@ type MusicContextValue = {
   favorites: string[];
   playlists: Playlist[];
   history: string[];
+  playHistory: PlayHistoryEntry[];
   playCounts: Record<string, number>;
+  trackFeedback: TrackFeedback;
   recentSearches: string[];
   permission: LibraryPermission;
   isScanning: boolean;
@@ -59,7 +107,7 @@ type MusicContextValue = {
   queue: Track[];
   queueIndex: number;
   shuffleEnabled: boolean;
-  repeatMode: "off" | "all" | "one";
+  repeatMode: RepeatMode;
   playback: {
     playing: boolean;
     currentTime: number;
@@ -77,10 +125,15 @@ type MusicContextValue = {
   cycleRepeatMode: () => void;
   seekTo: (seconds: number) => void;
   addToQueue: (track: Track) => void;
+  playNextInQueue: (track: Track) => void;
+  removeFromQueue: (index: number) => void;
+  moveQueueItem: (from: number, to: number) => void;
+  clearQueue: () => void;
   playFromQueue: (index: number) => void;
   toggleFavorite: (trackId: string) => void;
+  setTrackFeedback: (trackId: string, value: 1 | -1) => void;
   isFavorite: (trackId: string) => boolean;
-  createPlaylist: (name: string) => Playlist | null;
+  createPlaylist: (name: string, trackIds?: string[]) => Playlist | null;
   renamePlaylist: (playlistId: string, name: string) => void;
   deletePlaylist: (playlistId: string) => void;
   addTrackToPlaylist: (playlistId: string, trackId: string) => void;
@@ -114,7 +167,9 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [history, setHistory] = useState<string[]>([]);
+  const [playHistory, setPlayHistory] = useState<PlayHistoryEntry[]>([]);
   const [playCounts, setPlayCounts] = useState<Record<string, number>>({});
+  const [trackFeedback, setTrackFeedbackState] = useState<TrackFeedback>({});
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [permission, setPermission] = useState<LibraryPermission>("unknown");
   const [isScanning, setIsScanning] = useState(false);
@@ -123,11 +178,14 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [queue, setQueue] = useState<Track[]>([]);
   const [queueIndex, setQueueIndex] = useState(-1);
+  const [queueRestored, setQueueRestored] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
-  const [repeatMode, setRepeatMode] = useState<"off" | "all" | "one">("off");
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>("off");
   const historyRef = useRef<string[]>([]);
   const playCountsRef = useRef<Record<string, number>>({});
   const recordedThisTrackRef = useRef(false);
+  const playSessionElapsedRef = useRef(0);
+  const playSessionStartedAtRef = useRef(0);
   const isScanningRef = useRef(false);
   const tracks = useMemo(() => {
     const byId = new Map<string, Track>();
@@ -250,6 +308,9 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         savedHistory,
         savedPlayCounts,
         savedSearches,
+        savedPlayHistory,
+        savedPlayback,
+        savedFeedback,
       ] = await Promise.all([
         loadJson<string[]>(STORAGE_KEYS.favorites, []),
         loadJson<Playlist[]>(STORAGE_KEYS.playlists, []),
@@ -257,16 +318,55 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         loadJson<string[]>(STORAGE_KEYS.history, []),
         loadJson<Record<string, number>>(STORAGE_KEYS.playCounts, {}),
         loadJson<string[]>(STORAGE_KEYS.searches, []),
+        loadJson<unknown>(STORAGE_KEYS.playHistory, []),
+        loadJson<unknown>(STORAGE_KEYS.playback, null),
+        loadJson<unknown>(STORAGE_KEYS.feedback, {}),
       ]);
       if (!active) return;
-      historyRef.current = savedHistory;
-      playCountsRef.current = savedPlayCounts;
-      setFavorites(savedFavorites);
+      const safeHistory = Array.isArray(savedHistory)
+        ? savedHistory.filter((id): id is string => typeof id === "string")
+        : [];
+      const safePlayCounts = savedPlayCounts && typeof savedPlayCounts === "object"
+        ? Object.fromEntries(
+            Object.entries(savedPlayCounts).filter((entry): entry is [string, number] =>
+              typeof entry[1] === "number" && Number.isFinite(entry[1]) && entry[1] >= 0,
+            ),
+          )
+        : {};
+      const playback = savedPlayback && typeof savedPlayback === "object"
+        ? savedPlayback as Partial<SavedPlayback>
+        : {};
+      const restoredQueue = Array.isArray(playback.queue)
+        ? playback.queue.filter(isStoredTrack)
+        : [];
+      const restoredIndex = Number.isInteger(playback.queueIndex)
+        && (playback.queueIndex as number) >= 0
+        && (playback.queueIndex as number) < restoredQueue.length
+        ? playback.queueIndex as number
+        : -1;
+      historyRef.current = safeHistory;
+      playCountsRef.current = safePlayCounts;
+      setFavorites(Array.isArray(savedFavorites)
+        ? savedFavorites.filter((id): id is string => typeof id === "string")
+        : []);
       setPlaylists(savedPlaylists);
       setImportedTracks(savedImports);
-      setHistory(savedHistory);
-      setPlayCounts(savedPlayCounts);
-      setRecentSearches(savedSearches);
+      setHistory(safeHistory);
+      setPlayCounts(safePlayCounts);
+      setPlayHistory(sanitizePlayHistory(savedPlayHistory));
+      setTrackFeedbackState(sanitizeFeedback(savedFeedback));
+      setRecentSearches(Array.isArray(savedSearches)
+        ? savedSearches.filter((search): search is string => typeof search === "string")
+        : []);
+      setQueue(restoredQueue);
+      setQueueIndex(restoredIndex);
+      setShuffleEnabled(playback.shuffleEnabled === true);
+      setRepeatMode(
+        playback.repeatMode === "all" || playback.repeatMode === "one"
+          ? playback.repeatMode
+          : "off",
+      );
+      setQueueRestored(true);
       if (Platform.OS === "web") {
         setPermission("unsupported");
         return;
@@ -291,6 +391,15 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       active = false;
     };
   }, [scanDeviceMusic]);
+
+  useEffect(() => {
+    if (!queueRestored) return;
+    const saved: SavedPlayback = { queue, queueIndex, shuffleEnabled, repeatMode };
+    void saveJson(STORAGE_KEYS.playback, saved);
+    void saveJson(STORAGE_KEYS.playHistory, playHistory);
+    void saveJson(STORAGE_KEYS.playCounts, playCounts);
+    void saveJson(STORAGE_KEYS.feedback, trackFeedback);
+  }, [queue, queueIndex, queueRestored, shuffleEnabled, repeatMode, playHistory, playCounts, trackFeedback]);
 
   const importAudio = useCallback(async () => {
     setIsImporting(true);
@@ -347,6 +456,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       setQueue(sourceQueue);
       setQueueIndex(selectedIndex >= 0 ? selectedIndex : 0);
       recordedThisTrackRef.current = false;
+      playSessionElapsedRef.current = 0;
+      playSessionStartedAtRef.current = Date.now();
       setCurrentTrack(track);
       try {
         player.replace({ uri: track.uri });
@@ -382,6 +493,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       if (!track) return;
       setQueueIndex(index);
       recordedThisTrackRef.current = false;
+      playSessionElapsedRef.current = 0;
+      playSessionStartedAtRef.current = Date.now();
       setCurrentTrack(track);
       player.replace({ uri: track.uri });
       player.play();
@@ -466,13 +579,40 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
     playCountsRef.current = nextCounts;
     setPlayCounts(nextCounts);
     void saveJson(STORAGE_KEYS.playCounts, nextCounts);
+    setPlayHistory((current) => {
+      const next = [{ trackId: track.id, playedAt: Date.now() }, ...current]
+        .slice(0, TIMESTAMPED_HISTORY_LIMIT);
+      void saveJson(STORAGE_KEYS.playHistory, next);
+      return next;
+    });
   }, []);
+
+  useEffect(() => {
+    if (playerStatus.playing) {
+      if (!playSessionStartedAtRef.current) {
+        playSessionStartedAtRef.current = Date.now();
+      }
+      return;
+    }
+    if (playSessionStartedAtRef.current) {
+      playSessionElapsedRef.current +=
+        (Date.now() - playSessionStartedAtRef.current) / 1000;
+      playSessionStartedAtRef.current = 0;
+    }
+  }, [currentTrack?.id, playerStatus.playing]);
 
   useEffect(() => {
     if (!currentTrack || !playerStatus.playing || recordedThisTrackRef.current)
       return;
-    const threshold = getPlayHistoryThreshold(playerStatus.duration);
-    if (playerStatus.currentTime >= threshold) recordPlay(currentTrack);
+    const elapsed = playSessionElapsedRef.current
+      + (playSessionStartedAtRef.current
+        ? (Date.now() - playSessionStartedAtRef.current) / 1000
+        : 0);
+    if (shouldRecordPlay(
+      playerStatus.currentTime,
+      playerStatus.duration || currentTrack.duration,
+      elapsed,
+    )) recordPlay(currentTrack);
   }, [
     currentTrack,
     playerStatus.currentTime,
@@ -483,13 +623,17 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
 
   const togglePlayback = useCallback(() => {
     if (!currentTrack) {
+      if (queue.length) {
+        playFromQueue(queueIndex >= 0 ? queueIndex : 0);
+        return;
+      }
       const firstTrack = tracks[0];
       if (firstTrack) playTrack(firstTrack, tracks);
       return;
     }
     if (playerStatus.playing) player.pause();
     else player.play();
-  }, [currentTrack, player, playerStatus.playing, playTrack, tracks]);
+  }, [currentTrack, player, playerStatus.playing, playTrack, playFromQueue, queue.length, queueIndex, tracks]);
 
   const seekTo = useCallback(
     (seconds: number) => {
@@ -509,6 +653,60 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
     [currentTrack],
   );
 
+  const playNextInQueue = useCallback((track: Track) => {
+    if (!currentTrack) {
+      playTrack(track, [track, ...queue]);
+      return;
+    }
+    setQueue((current) => insertQueueNext(current, queueIndex, track));
+  }, [currentTrack, playTrack, queue, queueIndex]);
+
+  const removeFromQueue = useCallback((index: number) => {
+    if (index < 0 || index >= queue.length) return;
+    const next = removeQueueItem(queue, index);
+    const removedCurrent = index === queueIndex;
+    const nextIndex = getIndexAfterQueueRemoval(queueIndex, index, next.length);
+    setQueue(next);
+    setQueueIndex(nextIndex);
+    if (!removedCurrent) return;
+    if (next.length && nextIndex >= 0) {
+      playTrack(next[nextIndex], next);
+    } else {
+      player.pause();
+      setCurrentTrack(null);
+      setQueueIndex(-1);
+      recordedThisTrackRef.current = true;
+      playSessionStartedAtRef.current = 0;
+      playSessionElapsedRef.current = 0;
+    }
+  }, [playTrack, player, queue, queueIndex]);
+
+  const moveQueueItem = useCallback((from: number, to: number) => {
+    setQueue((current) => moveQueueItemInList(current, from, to));
+    setQueueIndex((current) => getIndexAfterQueueMove(current, from, to));
+  }, []);
+
+  const clearQueue = useCallback(() => {
+    player.pause();
+    setQueue([]);
+    setQueueIndex(-1);
+    setCurrentTrack(null);
+    recordedThisTrackRef.current = true;
+    playSessionStartedAtRef.current = 0;
+    playSessionElapsedRef.current = 0;
+  }, [player]);
+
+  const setTrackFeedback = useCallback((trackId: string, value: 1 | -1) => {
+    if (!trackId || !tracks.some((track) => track.id === trackId)) return;
+    setTrackFeedbackState((current) => {
+      const next = { ...current };
+      if (next[trackId] === value) delete next[trackId];
+      else next[trackId] = value;
+      void saveJson(STORAGE_KEYS.feedback, next);
+      return next;
+    });
+  }, [tracks]);
+
   const toggleFavorite = useCallback(
     (trackId: string) => {
       const next = favorites.includes(trackId)
@@ -521,13 +719,14 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
   );
 
   const createPlaylist = useCallback(
-    (name: string) => {
+    (name: string, trackIds: string[] = []) => {
       const cleanName = name.trim();
       if (!cleanName) return null;
+      const availableIds = new Set(tracks.map((track) => track.id));
       const playlist: Playlist = {
-        id: `playlist:${Date.now()}`,
+        id: `playlist:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
         name: cleanName,
-        trackIds: [],
+        trackIds: [...new Set(trackIds)].filter((id) => availableIds.has(id)),
         createdAt: Date.now(),
       };
       const next = [playlist, ...playlists];
@@ -535,7 +734,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       void saveJson(STORAGE_KEYS.playlists, next);
       return playlist;
     },
-    [playlists],
+    [playlists, tracks],
   );
 
   const renamePlaylist = useCallback((playlistId: string, name: string) => {
@@ -628,6 +827,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       queueIndex,
       shuffleEnabled,
       repeatMode,
+      playHistory,
+      trackFeedback,
       playback: {
         playing: playerStatus.playing,
         currentTime: playerStatus.currentTime,
@@ -643,8 +844,13 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       playPrevious,
       seekTo,
       addToQueue,
+      playNextInQueue,
+      removeFromQueue,
+      moveQueueItem,
+      clearQueue,
       playFromQueue,
       toggleFavorite,
+      setTrackFeedback,
       isFavorite: (trackId: string) => favorites.includes(trackId),
       createPlaylist,
       renamePlaylist,
@@ -662,7 +868,9 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       favorites,
       playlists,
       history,
+      playHistory,
       playCounts,
+      trackFeedback,
       recentSearches,
       permission,
       isScanning,
@@ -671,6 +879,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       currentTrack,
       queue,
       queueIndex,
+      shuffleEnabled,
+      repeatMode,
       playerStatus.playing,
       playerStatus.currentTime,
       playerStatus.duration,
@@ -684,8 +894,13 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       playPrevious,
       seekTo,
       addToQueue,
+      playNextInQueue,
+      removeFromQueue,
+      moveQueueItem,
+      clearQueue,
       playFromQueue,
       toggleFavorite,
+      setTrackFeedback,
       createPlaylist,
       renamePlaylist,
       deletePlaylist,
@@ -709,7 +924,9 @@ const WEB_MUSIC_CONTEXT_VALUE: MusicContextValue = {
   favorites: [],
   playlists: [],
   history: [],
+  playHistory: [],
   playCounts: {},
+  trackFeedback: {},
   recentSearches: [],
   permission: "unsupported",
   isScanning: false,
@@ -732,8 +949,13 @@ const WEB_MUSIC_CONTEXT_VALUE: MusicContextValue = {
   cycleRepeatMode: () => undefined,
   seekTo: () => undefined,
   addToQueue: () => undefined,
+  playNextInQueue: () => undefined,
+  removeFromQueue: () => undefined,
+  moveQueueItem: () => undefined,
+  clearQueue: () => undefined,
   playFromQueue: () => undefined,
   toggleFavorite: () => undefined,
+  setTrackFeedback: () => undefined,
   isFavorite: () => false,
   createPlaylist: () => null,
   renamePlaylist: () => undefined,
