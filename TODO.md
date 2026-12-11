@@ -36,7 +36,7 @@
 ## 8. စစ်ဆေးမှုနှင့် APK handoff
 - [x] **လက်ရှိ automated checks.** `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm lint`, `pnpm test` (64 passed, 1 skipped), `npx expo install --check`, `npx expo-doctor@latest` (20/20) အောင်မြင်သည်။ Lint တွင် module-format runtime warning တစ်ခုသာရှိပြီး lint error မရှိပါ။
 - [x] **Android prebuild.** `pnpm exec expo prebuild --platform android --no-install` အောင်မြင်သည်။ ဤသည် APK compilation မဟုတ်ပါ။
-- [ ] **Feature-branch APK.** Android release build ကို ဤ sandbox အတွင်း မလုပ်ပါ။ Push ပြီးနောက် authorized GitHub Actions workflow မှ standalone APK artifact ထုတ်၍ run, APK signature/package/size ကို အမှန်တကယ်စစ်ဆေးရန်လိုသည်။
+- [x] **Feature-branch standalone APK.** Source commit `ba049f1a269356fb641e0110b9e738bb1599c8a8` မှ GitHub Actions [run #48852019393](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48852019393) အောင်မြင်ပြီး [artifact ID 16560256600](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48852019393/artifacts/16560256600) ကို upload လုပ်ထားသည်။ `app-release.apk` သည် 56,100,264 bytes (53.5 MiB) ရှိပြီး JavaScript bundle ပါဝင်သည်။ APK manifest မှ package `com.notyourvibe.music` နှင့် label `NOT YOUR VIBE MUSIC` ကိုအတည်ပြုခဲ့သည်။ Android Build Tools 37 `apksigner` က v2 signature ကို verify လုပ်နိုင်ခဲ့ပြီး signer သည် debug certificate ဖြစ်သည်; production/Play Store key မဟုတ်ပါ။ APK SHA-256: `3a254503404fa6048fb871b970a5dbf6e0d67bca23a0d70b52dc5a44073cda8f`။
 - [ ] **Physical-device install/runtime.** Galaxy A07 သို့မဟုတ် အခြား Android စက်တွင် install, playback, permission, notification/lock screen စမ်းသပ်ထားခြင်း မရှိပါ။ Startup crash root cause ကို logcat/device evidence မရှိဘဲ မသတ်မှတ်ပါ။
 
 ## 9. Native platform အလုပ်ကျန်
