@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Modal,
@@ -24,6 +25,7 @@ export function TrackActionsModal({
   onClose: () => void;
   playlistId?: string;
 }) {
+  const router = useRouter();
   const {
     playlists,
     toggleFavorite,
@@ -120,6 +122,17 @@ export function TrackActionsModal({
               color="#D9DEDA"
             />
             <Text style={styles.actionText}>Add to queue</Text>
+          </Pressable>
+          <Pressable
+            style={styles.action}
+            onPress={() => {
+              const trackId = track.id;
+              finish();
+              router.push(`/track-info?id=${encodeURIComponent(trackId)}`);
+            }}
+          >
+            <MaterialCommunityIcons name="information-outline" size={21} color="#D9DEDA" />
+            <Text style={styles.actionText}>Track details · edit app-local tags</Text>
           </Pressable>
           {playlistId && (
             <Pressable

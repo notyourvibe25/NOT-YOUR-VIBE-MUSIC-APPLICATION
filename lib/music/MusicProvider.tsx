@@ -26,7 +26,7 @@ import {
 import { Platform } from "react-native";
 
 import type { LibraryPermission, Playlist, Track } from "@/lib/music/types";
-import type { PlayHistoryEntry, TrackFeedback } from "@/lib/music/time-vibe";
+import { getMoodForPeriod, getTimePeriod, TIME_PERIODS, type PlayHistoryEntry, type TimeVibeMoods, type TrackFeedback } from "@/lib/music/time-vibe";
 import {
   getIndexAfterQueueMove,
   getIndexAfterQueueRemoval,
@@ -36,10 +36,16 @@ import {
 } from "@/lib/music/queue";
 import { shouldRecordPlay } from "@/lib/music/play-history";
 import { parseTrackFilename } from "@/lib/music/music-utils";
+import { parseLyrics } from "@/lib/music/lyrics";
+import { applyLocalMetadataUpdate, type TrackMetadataUpdate } from "@/lib/music/local-metadata";
+import { createPlaylistBackup, restorePlaylistBackup } from "@/lib/music/playlist-backup";
+import { buildDiscoveryName, rankSmartShuffle } from "@/lib/music/smart-shuffle";
 
 const STORAGE_KEYS = {
   favorites: "nyv:favorites:v1",
   playlists: "nyv:playlists:v1",
+  metadataOverrides: "nyv:metadata-overrides:v1",
+  lyrics: "nyv:lyrics:v1",
   imports: "nyv:imports:v1",
   history: "nyv:history:v1",
   playHistory: "nyv:play-history:v1",
@@ -52,6 +58,44 @@ const SCAN_PAGE_SIZE = 200;
 const PLAY_HISTORY_LIMIT = 100;
 const RECENT_SEARCH_LIMIT = 8;
 const TIMESTAMPED_HISTORY_LIMIT = 200;
+const MAX_PLAYLIST_BACKUP_BYTES = 5 * 1024 * 1024;
+const MAX_LYRICS_BYTES = 2 * 1024 * 1024;
+
+async function readPickedLocalText(uri: string, maxBytes: number, declaredSize?: number): Promise<string> {
+  if (!/^(file|content):\/\//i.test(uri)) {
+    throw new Error("Choose a local file from the system file picker.");
+  }
+  const info = await FileSystem.getInfoAsync(uri).catch(() => null);
+  const verifiedSize = info?.exists && typeof info.size === "number" ? info.size : declaredSize;
+  if (typeof verifiedSize !== "number") {
+    throw new Error("Could not verify the selected file size. Choose a local file with available size information.");
+  }
+  if (verifiedSize > maxBytes) {
+    throw new Error("The selected file is too large to import.");
+  }
+  const content = await FileSystem.readAsStringAsync(uri);
+  if (content.length > maxBytes) throw new Error("The selected file is too large to import.");
+  return content;
+}
+
+async function getCurrentLocalMood(): Promise<string> {
+  const period = getTimePeriod(new Date());
+  const fallback = getMoodForPeriod(period);
+  try {
+    const raw = await AsyncStorage.getItem("nyv:time-vibe-moods:v1");
+    if (!raw) return fallback;
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return fallback;
+    const moods: TimeVibeMoods = {};
+    for (const key of TIME_PERIODS) {
+      const mood = (value as Record<string, unknown>)[key];
+      if (typeof mood === "string" && mood.trim()) moods[key] = mood.trim().slice(0, 80);
+    }
+    return getMoodForPeriod(period, moods);
+  } catch {
+    return fallback;
+  }
+}
 
 type RepeatMode = "off" | "all" | "one";
 type SavedPlayback = {
@@ -60,6 +104,8 @@ type SavedPlayback = {
   shuffleEnabled: boolean;
   repeatMode: RepeatMode;
 };
+
+export type LocalLyrics = { filename: string; content: string; offsetMs: number };
 
 function isStoredTrack(value: unknown): value is Track {
   if (!value || typeof value !== "object") return false;
@@ -98,6 +144,7 @@ type MusicContextValue = {
   playHistory: PlayHistoryEntry[];
   playCounts: Record<string, number>;
   trackFeedback: TrackFeedback;
+  lyricsByTrack: Record<string, LocalLyrics>;
   recentSearches: string[];
   permission: LibraryPermission;
   isScanning: boolean;
@@ -140,6 +187,14 @@ type MusicContextValue = {
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   recordSearch: (search: string) => void;
   clearRecentSearches: () => void;
+  saveTrackMetadata: (trackId: string, metadata: TrackMetadataUpdate) => void;
+  importLyricsForTrack: (trackId: string) => Promise<void>;
+  removeLyricsForTrack: (trackId: string) => void;
+  adjustLyricsOffset: (trackId: string, amountMs: number) => void;
+  exportPlaylists: () => Promise<boolean>;
+  importPlaylists: () => Promise<number>;
+  playSmartShuffle: (source?: Track[]) => Promise<void>;
+  createDiscoveryPlaylist: (prefix?: string) => Promise<Playlist | null>;
 };
 
 const MusicContext = createContext<MusicContextValue | null>(null);
@@ -170,6 +225,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
   const [playHistory, setPlayHistory] = useState<PlayHistoryEntry[]>([]);
   const [playCounts, setPlayCounts] = useState<Record<string, number>>({});
   const [trackFeedback, setTrackFeedbackState] = useState<TrackFeedback>({});
+  const [metadataOverrides, setMetadataOverrides] = useState<Record<string, Partial<Track>>>({});
+  const [lyricsByTrack, setLyricsByTrack] = useState<Record<string, LocalLyrics>>({});
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [permission, setPermission] = useState<LibraryPermission>("unknown");
   const [isScanning, setIsScanning] = useState(false);
@@ -190,10 +247,10 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
   const tracks = useMemo(() => {
     const byId = new Map<string, Track>();
     [...deviceTracks, ...importedTracks].forEach((track) =>
-      byId.set(track.id, track),
+      byId.set(track.id, { ...track, ...metadataOverrides[track.id] }),
     );
     return [...byId.values()];
-  }, [deviceTracks, importedTracks]);
+  }, [deviceTracks, importedTracks, metadataOverrides]);
 
   const player = useAudioPlayer(null, { updateInterval: 500 });
   const playerStatus = useAudioPlayerStatus(player);
@@ -311,6 +368,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         savedPlayHistory,
         savedPlayback,
         savedFeedback,
+        savedMetadata,
+        savedLyrics,
       ] = await Promise.all([
         loadJson<string[]>(STORAGE_KEYS.favorites, []),
         loadJson<Playlist[]>(STORAGE_KEYS.playlists, []),
@@ -321,6 +380,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         loadJson<unknown>(STORAGE_KEYS.playHistory, []),
         loadJson<unknown>(STORAGE_KEYS.playback, null),
         loadJson<unknown>(STORAGE_KEYS.feedback, {}),
+        loadJson<unknown>(STORAGE_KEYS.metadataOverrides, {}),
+        loadJson<unknown>(STORAGE_KEYS.lyrics, {}),
       ]);
       if (!active) return;
       const safeHistory = Array.isArray(savedHistory)
@@ -355,6 +416,21 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       setPlayCounts(safePlayCounts);
       setPlayHistory(sanitizePlayHistory(savedPlayHistory));
       setTrackFeedbackState(sanitizeFeedback(savedFeedback));
+      setMetadataOverrides(
+        savedMetadata && typeof savedMetadata === "object" && !Array.isArray(savedMetadata)
+          ? savedMetadata as Record<string, Partial<Track>>
+          : {},
+      );
+      setLyricsByTrack(
+        savedLyrics && typeof savedLyrics === "object" && !Array.isArray(savedLyrics)
+          ? Object.fromEntries(Object.entries(savedLyrics).filter(([, value]) =>
+              !!value && typeof value === "object"
+              && typeof (value as LocalLyrics).filename === "string"
+              && typeof (value as LocalLyrics).content === "string"
+              && Number.isFinite((value as LocalLyrics).offsetMs),
+            )) as Record<string, LocalLyrics>
+          : {},
+      );
       setRecentSearches(Array.isArray(savedSearches)
         ? savedSearches.filter((search): search is string => typeof search === "string")
         : []);
@@ -486,6 +562,18 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
     },
     [playTrack],
   );
+
+  const playSmartShuffle = useCallback(async (source: Track[] = tracks) => {
+    const mood = await getCurrentLocalMood();
+    const ranked = rankSmartShuffle(source, {
+      favorites,
+      history: playHistory,
+      playCounts,
+      feedback: trackFeedback,
+      mood,
+    });
+    if (ranked[0]) playTrack(ranked[0], ranked);
+  }, [favorites, playCounts, playHistory, playTrack, trackFeedback, tracks]);
 
   const playFromQueue = useCallback(
     (index: number) => {
@@ -809,6 +897,97 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
     void saveJson(STORAGE_KEYS.searches, []);
   }, []);
 
+  const saveTrackMetadata = useCallback((trackId: string, metadata: TrackMetadataUpdate) => {
+    const baseTrack = [...deviceTracks, ...importedTracks].find((track) => track.id === trackId);
+    if (!baseTrack) return;
+    const updated = applyLocalMetadataUpdate(baseTrack, metadataOverrides[trackId], metadata);
+    const nextOverrides = { ...metadataOverrides };
+    if (Object.keys(updated.override).length) nextOverrides[trackId] = updated.override;
+    else delete nextOverrides[trackId];
+    setMetadataOverrides(nextOverrides);
+    void saveJson(STORAGE_KEYS.metadataOverrides, nextOverrides);
+    setCurrentTrack((current) => current?.id === trackId ? updated.track : current);
+    setQueue((current) => current.map((track) => track.id === trackId ? updated.track : track));
+  }, [deviceTracks, importedTracks, metadataOverrides]);
+
+  const importLyricsForTrack = useCallback(async (trackId: string) => {
+    if (!tracks.some((track) => track.id === trackId)) return;
+    const picked = await DocumentPicker.getDocumentAsync({
+      type: ["text/plain", "application/octet-stream", "text/*"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (picked.canceled || !picked.assets?.[0]) return;
+    const asset = picked.assets[0];
+    const content = await readPickedLocalText(asset.uri, MAX_LYRICS_BYTES, asset.size);
+    const parsed = parseLyrics(content);
+    if (!parsed.lines.length) throw new Error("The selected lyrics file is empty or unsupported.");
+    setLyricsByTrack((current) => {
+      const next = { ...current, [trackId]: { filename: asset.name, content, offsetMs: 0 } };
+      void saveJson(STORAGE_KEYS.lyrics, next);
+      return next;
+    });
+  }, [tracks]);
+
+  const removeLyricsForTrack = useCallback((trackId: string) => {
+    setLyricsByTrack((current) => {
+      const next = { ...current };
+      delete next[trackId];
+      void saveJson(STORAGE_KEYS.lyrics, next);
+      return next;
+    });
+  }, []);
+
+  const adjustLyricsOffset = useCallback((trackId: string, amountMs: number) => {
+    setLyricsByTrack((current) => {
+      const lyric = current[trackId];
+      if (!lyric || !Number.isFinite(amountMs)) return current;
+      const next = { ...current, [trackId]: { ...lyric, offsetMs: Math.max(-10_000, Math.min(10_000, lyric.offsetMs + amountMs)) } };
+      void saveJson(STORAGE_KEYS.lyrics, next);
+      return next;
+    });
+  }, []);
+
+  const exportPlaylists = useCallback(async () => {
+    if (Platform.OS !== "android") throw new Error("Playlist backup export currently requires Android storage access.");
+    const folder = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+    if (!folder.granted || !folder.directoryUri) return false;
+    if (!folder.directoryUri.startsWith("content://")) throw new Error("The selected destination is not an Android local folder.");
+    const backup = createPlaylistBackup(playlists, tracks);
+    const filename = `nyv-playlists-${new Date().toISOString().slice(0, 10)}.json`;
+    const destination = await FileSystem.StorageAccessFramework.createFileAsync(folder.directoryUri, filename, "application/json");
+    await FileSystem.writeAsStringAsync(destination, JSON.stringify(backup, null, 2));
+    return true;
+  }, [playlists, tracks]);
+
+  const importPlaylists = useCallback(async () => {
+    const picked = await DocumentPicker.getDocumentAsync({ type: ["application/json", "text/json", "text/plain"], copyToCacheDirectory: true, multiple: false });
+    if (picked.canceled || !picked.assets?.[0]) return 0;
+    const asset = picked.assets[0];
+    const text = await readPickedLocalText(asset.uri, MAX_PLAYLIST_BACKUP_BYTES, asset.size);
+    const backup: unknown = JSON.parse(text);
+    const restored = restorePlaylistBackup(backup, tracks, playlists, (index) => `playlist:${Date.now()}:${index}:${Math.random().toString(36).slice(2, 7)}`);
+    if (!restored.length) return 0;
+    const next = [...restored, ...playlists];
+    setPlaylists(next);
+    await saveJson(STORAGE_KEYS.playlists, next);
+    return restored.length;
+  }, [playlists, tracks]);
+
+  const createDiscoveryPlaylist = useCallback(async (prefix = "Local Discover") => {
+    const mood = await getCurrentLocalMood();
+    const ranked = rankSmartShuffle(tracks, {
+      favorites,
+      history: playHistory,
+      playCounts,
+      feedback: trackFeedback,
+      mood,
+      mode: prefix === "Daily Mix" ? "dailyMix" : "discover",
+    });
+    if (!ranked.length) return null;
+    return createPlaylist(buildDiscoveryName(playlists.map((playlist) => playlist.name), new Date(), prefix), ranked.slice(0, 30).map((track) => track.id));
+  }, [createPlaylist, favorites, playCounts, playHistory, playlists, trackFeedback, tracks]);
+
   const value = useMemo<MusicContextValue>(
     () => ({
       tracks,
@@ -829,6 +1008,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       repeatMode,
       playHistory,
       trackFeedback,
+      lyricsByTrack,
       playback: {
         playing: playerStatus.playing,
         currentTime: playerStatus.currentTime,
@@ -859,6 +1039,14 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       removeTrackFromPlaylist,
       recordSearch,
       clearRecentSearches,
+      saveTrackMetadata,
+      importLyricsForTrack,
+      removeLyricsForTrack,
+      adjustLyricsOffset,
+      exportPlaylists,
+      importPlaylists,
+      playSmartShuffle,
+      createDiscoveryPlaylist,
       toggleShuffle,
       cycleRepeatMode,
     }),
@@ -871,6 +1059,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       playHistory,
       playCounts,
       trackFeedback,
+      lyricsByTrack,
+      metadataOverrides,
       recentSearches,
       permission,
       isScanning,
@@ -908,6 +1098,14 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
       removeTrackFromPlaylist,
       recordSearch,
       clearRecentSearches,
+      saveTrackMetadata,
+      importLyricsForTrack,
+      removeLyricsForTrack,
+      adjustLyricsOffset,
+      exportPlaylists,
+      importPlaylists,
+      playSmartShuffle,
+      createDiscoveryPlaylist,
       toggleShuffle,
       cycleRepeatMode,
     ],
@@ -927,6 +1125,7 @@ const WEB_MUSIC_CONTEXT_VALUE: MusicContextValue = {
   playHistory: [],
   playCounts: {},
   trackFeedback: {},
+  lyricsByTrack: {},
   recentSearches: [],
   permission: "unsupported",
   isScanning: false,
@@ -964,6 +1163,14 @@ const WEB_MUSIC_CONTEXT_VALUE: MusicContextValue = {
   removeTrackFromPlaylist: () => undefined,
   recordSearch: () => undefined,
   clearRecentSearches: () => undefined,
+  saveTrackMetadata: () => undefined,
+  importLyricsForTrack: async () => undefined,
+  removeLyricsForTrack: () => undefined,
+  adjustLyricsOffset: () => undefined,
+  exportPlaylists: async () => false,
+  importPlaylists: async () => 0,
+  playSmartShuffle: async () => undefined,
+  createDiscoveryPlaylist: async () => null,
 };
 
 export function MusicProvider({ children }: PropsWithChildren) {

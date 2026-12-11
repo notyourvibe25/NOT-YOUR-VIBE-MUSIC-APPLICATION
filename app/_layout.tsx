@@ -76,6 +76,10 @@ export default function RootLayout() {
             name="player"
             options={{ presentation: "modal", animation: "slide_from_bottom" }}
           />
+          <Stack.Screen
+            name="track-info"
+            options={{ presentation: "modal", animation: "slide_from_bottom" }}
+          />
         </Stack>
         <StatusBar style="light" />
       </MusicProvider>

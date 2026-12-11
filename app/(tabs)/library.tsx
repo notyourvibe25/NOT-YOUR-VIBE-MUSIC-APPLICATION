@@ -43,6 +43,10 @@ export default function LibraryScreen() {
     createPlaylist,
     renamePlaylist,
     deletePlaylist,
+    exportPlaylists,
+    importPlaylists,
+    playSmartShuffle,
+    createDiscoveryPlaylist,
   } = useMusic();
   const [savedFilter, setSavedFilter] = useState<
     "Playlists" | "Tracks" | "Favorites"
@@ -66,6 +70,7 @@ export default function LibraryScreen() {
   );
   const [playlistName, setPlaylistName] = useState("");
   const [actionTrack, setActionTrack] = useState<Track | null>(null);
+  const [trackRenderLimit, setTrackRenderLimit] = useState(100);
   const selectedPlaylist =
     playlists.find((item) => item.id === selectedPlaylistId) ?? null;
   const playlistTracks = useMemo(
@@ -104,6 +109,8 @@ export default function LibraryScreen() {
     () => sortedTracks.filter((track) => favorites.includes(track.id)),
     [favorites, sortedTracks],
   );
+  const allFilteredTracks = filter === "Tracks" ? sortedTracks : sortedFavorites;
+  const visibleTracks = allFilteredTracks.slice(0, trackRenderLimit);
   const handleCreate = () => {
     if (editingPlaylistId) {
       renamePlaylist(editingPlaylistId, playlistName);
@@ -114,6 +121,35 @@ export default function LibraryScreen() {
     setEditingPlaylistId(null);
     setPlaylistName("");
     setShowCreate(false);
+  };
+
+  const handleExport = async () => {
+    try {
+      const saved = await exportPlaylists();
+      if (saved) Alert.alert("Playlist backup", "The JSON backup was saved to the selected folder.");
+      else Alert.alert("Playlist backup", "Export cancelled; no file was written.");
+    } catch (error) {
+      Alert.alert("Export failed", error instanceof Error ? error.message : "Could not write the playlist backup.");
+    }
+  };
+
+  const handleImport = async () => {
+    try {
+      const count = await importPlaylists();
+      Alert.alert("Playlist restore", count ? `${count} playlist${count === 1 ? "" : "s"} restored. Missing tracks are listed in each playlist.` : "No new playlists were imported.");
+    } catch (error) {
+      Alert.alert("Import failed", error instanceof Error ? error.message : "Choose a valid local JSON backup.");
+    }
+  };
+
+  const handleCreateLocalMix = async (prefix = "Local Discover") => {
+    try {
+      const playlist = await createDiscoveryPlaylist(prefix);
+      if (playlist) setSelectedPlaylistId(playlist.id);
+      else Alert.alert(prefix, "Add local songs to create a playlist.");
+    } catch (error) {
+      Alert.alert(prefix, error instanceof Error ? error.message : "Could not create a local mix.");
+    }
   };
 
   const showPlaylistOptions = () => {
@@ -159,6 +195,12 @@ export default function LibraryScreen() {
             <Text style={styles.title}>Library</Text>
           </View>
           <View style={styles.headerActions}>
+            <Pressable style={styles.rescanButton} onPress={() => void handleImport()} accessibilityLabel="Import playlist backup">
+              <MaterialCommunityIcons name="playlist-plus" size={19} color="#DCE4D9" />
+            </Pressable>
+            <Pressable style={styles.rescanButton} onPress={() => void handleExport()} accessibilityLabel="Export playlist backup">
+              <MaterialCommunityIcons name="content-save-outline" size={19} color="#DCE4D9" />
+            </Pressable>
             <Pressable
               style={styles.rescanButton}
               onPress={() => void scanDeviceMusic()}
@@ -212,7 +254,7 @@ export default function LibraryScreen() {
                   {selectedPlaylist.name}
                 </Text>
                 <Text style={styles.playlistMeta}>
-                  {playlistTracks.length} songs · READY OFFLINE
+                  {playlistTracks.length} available · {(selectedPlaylist.missingTracks ?? []).length} missing
                 </Text>
               </View>
               <Pressable
@@ -281,6 +323,16 @@ export default function LibraryScreen() {
                 </Text>
               </View>
             )}
+            {!!selectedPlaylist.missingTracks?.length && (
+              <View style={{ padding: 14, borderRadius: 16, backgroundColor: "#251B19", borderWidth: 1, borderColor: "#56352E", gap: 8 }}>
+                <Text style={{ color: "#F0A58F", fontSize: 11, fontWeight: "800" }}>TRACKS NOT FOUND ON THIS DEVICE</Text>
+                {selectedPlaylist.missingTracks.map((item, index) => (
+                  <Text key={`${item.id ?? item.filename ?? "missing"}-${index}`} numberOfLines={1} style={{ color: "#D8C1BA", fontSize: 12 }}>
+                    {item.title || item.filename || (item.id ? `Track reference: ${item.id}` : "Unavailable local track")}{item.artist ? ` · ${item.artist}` : ""}
+                  </Text>
+                ))}
+              </View>
+            )}
           </>
         ) : (
           <>
@@ -306,6 +358,7 @@ export default function LibraryScreen() {
                   key={item}
                   onPress={() => {
                     setSavedFilter(item);
+                    setTrackRenderLimit(100);
                     if (section) router.setParams({ section: undefined });
                   }}
                   style={[
@@ -343,7 +396,10 @@ export default function LibraryScreen() {
                 ).map((item) => (
                   <Pressable
                     key={item}
-                    onPress={() => setSortMode(item)}
+                    onPress={() => {
+                      setSortMode(item);
+                      setTrackRenderLimit(100);
+                    }}
                     style={[
                       styles.sortChip,
                       sortMode === item && styles.sortChipActive,
@@ -383,7 +439,23 @@ export default function LibraryScreen() {
                     size={18}
                     color="#C8F05A"
                   />
-                  <Text style={styles.shuffleText}>Shuffle</Text>
+                    <Text style={styles.shuffleText}>Shuffle</Text>
+                  </Pressable>
+                </View>
+              )}
+            {filter === "Tracks" && tracks.length > 0 && (
+              <View style={styles.playButtons}>
+                <Pressable onPress={() => void playSmartShuffle(sortedTracks)} style={styles.shuffleButton}>
+                  <MaterialCommunityIcons name="shuffle-variant" size={18} color="#C8F05A" />
+                  <Text style={styles.shuffleText}>Smart Shuffle</Text>
+                </Pressable>
+                <Pressable onPress={() => void handleCreateLocalMix()} style={styles.shuffleButton}>
+                  <MaterialCommunityIcons name="creation-outline" size={18} color="#C8F05A" />
+                  <Text style={styles.shuffleText}>Local Discover</Text>
+                </Pressable>
+                <Pressable onPress={() => void handleCreateLocalMix("Daily Mix")} style={styles.shuffleButton}>
+                  <MaterialCommunityIcons name="music-note" size={18} color="#C8F05A" />
+                  <Text style={styles.shuffleText}>Daily Mix</Text>
                 </Pressable>
               </View>
             )}
@@ -443,11 +515,9 @@ export default function LibraryScreen() {
                   </Pressable>
                 </View>
               )
-            ) : (filter === "Tracks" ? sortedTracks : sortedFavorites)
-                .length ? (
+            ) : allFilteredTracks.length ? (
               <View style={styles.trackList}>
-                {(filter === "Tracks" ? sortedTracks : sortedFavorites).map(
-                  (track, index) => (
+                {visibleTracks.map((track, index) => (
                     <TrackRow
                       key={track.id}
                       track={track}
@@ -463,7 +533,17 @@ export default function LibraryScreen() {
                       onFavorite={() => toggleFavorite(track.id)}
                       onMore={() => setActionTrack(track)}
                     />
-                  ),
+                ))}
+                {allFilteredTracks.length > visibleTracks.length && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setTrackRenderLimit((limit) => Math.min(limit + 100, allFilteredTracks.length))}
+                    style={{ minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 8 }}
+                  >
+                    <Text style={{ color: "#C8F05A", fontSize: 12, fontWeight: "800" }}>
+                      Show {Math.min(100, allFilteredTracks.length - visibleTracks.length)} more · {allFilteredTracks.length - visibleTracks.length} remaining
+                    </Text>
+                  </Pressable>
                 )}
               </View>
             ) : (

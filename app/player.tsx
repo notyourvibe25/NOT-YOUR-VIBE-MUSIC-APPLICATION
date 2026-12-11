@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Artwork } from "@/components/music/Artwork";
+import { LyricsPanel } from "@/components/music/LyricsPanel";
 import { useMusic } from "@/lib/music/MusicProvider";
 
 function formatTime(seconds: number) {
@@ -49,6 +50,7 @@ export default function PlayerScreen() {
   const { width, height } = useWindowDimensions();
   const [progressWidth, setProgressWidth] = useState(0);
   const [showQueue, setShowQueue] = useState(false);
+  const [showLyrics, setShowLyrics] = useState(false);
   const duration = playback.duration || 0;
   const progress = duration
     ? Math.min(100, (playback.currentTime / duration) * 100)
@@ -227,6 +229,9 @@ export default function PlayerScreen() {
           <View style={styles.bottomMeta}>
             <MaterialCommunityIcons name="wifi-off" size={15} color="#8D9991" />
             <Text style={styles.bottomMetaText}>ON DEVICE · OFFLINE</Text>
+            <Pressable onPress={() => setShowLyrics(true)} style={styles.queueLink} accessibilityLabel="Open offline lyrics">
+              <Text style={styles.queueLinkText}>Lyrics</Text>
+            </Pressable>
             <Pressable
               onPress={() => setShowQueue(true)}
               style={styles.queueLink}
@@ -369,6 +374,7 @@ export default function PlayerScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      {currentTrack && <LyricsPanel track={currentTrack} currentTime={playback.currentTime} visible={showLyrics} onClose={() => setShowLyrics(false)} />}
     </SafeAreaView>
   );
 }

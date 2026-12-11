@@ -26,8 +26,19 @@
 - [x] **Editable, locally persisted queue။** Add to Queue၊ Play Next၊ remove၊ reorder နှင့် clear ကို player queue မှလုပ်နိုင်ပြီး queue, current index, shuffle နှင့် repeat state များကို စက်ပေါ်တွင်သိမ်းသည်။
 - [x] **Listening history/play count။** Timestamped history နှင့် play count ကို သတ်မှတ်ထားသော playback threshold ရောက်မှတ်တမ်းတင်ပြီး၊ seek လုပ်ရုံဖြင့် play ကို မမှတ်တမ်းတင်ပါ။ External branch ၏ recent-ID history နှင့် recent-search history ကိုဆက်လက်ထိန်းသိမ်းသည်။
 
-## 7. Feature branch စစ်ဆေးမှုနှင့် မပြီးသေးသောအတည်ပြုချက်များ
-- [x] **အလိုအလျောက်စစ်ဆေးမှု။** `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm lint`, `pnpm test` (57 passed, 1 skipped), `npx expo install --check` နှင့် `npx expo-doctor@latest` (20/20) အောင်မြင်သည်။
-- [x] **Android native project prebuild။** `pnpm exec expo prebuild --platform android --no-install` အောင်မြင်သည်။
-- [ ] **Feature branch APK။** Release APK build၊ APK လက်မှတ်/တပ်ဆင်နိုင်မှုနှင့် APK ကိုဖုန်းတွင် install/run စမ်းသပ်ခြင်း မလုပ်ရသေးပါ။ README ထဲရှိ historical run #48373184839 သည် ဤ feature branch ၏ build မဟုတ်ပါ။
-- [ ] **ကျန်ရှိသော Android/audio features။** Sleep timer/fade, local lyrics/LRC, အမှန်တကယ်အသံသက်ရောက်မှုရှိသော native equalizer, Android launcher AppWidget, embedded metadata/artwork/genre နှင့် artist/album/folder browsing ကို ဆက်လက်လုပ်ရန်လိုသည်။ Galaxy A07 Android 17/One UI 9 အပါအဝင် Android 8–17 စက်များပေါ် runtime compatibility၊ notification/background/audio-focus/headphone/Bluetooth နှင့် low-memory စမ်းသပ်မှု မပြီးသေးပါ။
+## 7. Local offline-player အဆင့်မြှင့်မှု
+- [x] **Local lyrics/LRC.** Now Playing မှ local `.lrc` သို့မဟုတ် plain-text ဖိုင်ကို system picker ဖြင့် import လုပ်ခြင်း၊ app ထဲတွင်သိမ်းခြင်း၊ LRC line time အလိုက် current line ပြခြင်းနှင့် sync offset ပြင်ခြင်း။ Filename sidecar အလိုအလျောက်ရှာခြင်းနှင့် embedded lyrics မပါဝင်သေးပါ။
+- [x] **Track details နှင့် app-local metadata editor.** ရရှိနိုင်သော format, size, duration, provider path/folder ကိုသာပြသည်။ Title/Artist/Album/Album Artist/Genre/Track Number/Year overrides သည် app storage ထဲတွင်သာရှိပြီး မူရင်း audio tags မပြင်ပါ။ Bitrate/sample rate/channels/embedded artwork သည် API မှ မရနိုင်ပါ။
+- [x] **Local playlist JSON backup/restore.** Android system folder/document picker ကိုသုံးသည်။ Audio file bytes မပါ၊ device URI/path များကို export မလုပ်၊ import size ကို preflight စစ်၊ malformed refs ကို လုံခြုံစွာစစ်ပြီး missing-track reference များကိုပြသည်။
+- [x] **Smart Shuffle/Local Discover/Daily Mix.** Local saved period mood, play history, favorites, play counts နှင့် Like/Not For Me feedback ကိုအသုံးပြုသည်။ Discover သည် new/rare local tracks ကိုဦးစားပေးပြီး Daily Mix သည် familiar tracks/favorites ကို ပိုဦးစားပေးသည်။ Cloud AI/API မသုံးပါ။
+- [x] **Track-list render batching.** Library တွင် တစ်ကြိမ်လျှင် 100 rows ကိုသာ mount လုပ်ပြီး Show more ဖြင့် batch တိုးနိုင်သည်။
+
+## 8. စစ်ဆေးမှုနှင့် APK handoff
+- [x] **လက်ရှိ automated checks.** `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm lint`, `pnpm test` (64 passed, 1 skipped), `npx expo install --check`, `npx expo-doctor@latest` (20/20) အောင်မြင်သည်။ Lint တွင် module-format runtime warning တစ်ခုသာရှိပြီး lint error မရှိပါ။
+- [x] **Android prebuild.** `pnpm exec expo prebuild --platform android --no-install` အောင်မြင်သည်။ ဤသည် APK compilation မဟုတ်ပါ။
+- [ ] **Feature-branch APK.** Android release build ကို ဤ sandbox အတွင်း မလုပ်ပါ။ Push ပြီးနောက် authorized GitHub Actions workflow မှ standalone APK artifact ထုတ်၍ run, APK signature/package/size ကို အမှန်တကယ်စစ်ဆေးရန်လိုသည်။
+- [ ] **Physical-device install/runtime.** Galaxy A07 သို့မဟုတ် အခြား Android စက်တွင် install, playback, permission, notification/lock screen စမ်းသပ်ထားခြင်း မရှိပါ။ Startup crash root cause ကို logcat/device evidence မရှိဘဲ မသတ်မှတ်ပါ။
+
+## 9. Native platform အလုပ်ကျန်
+- [ ] **Sleep timer/fade, genuine EQ/effects, launcher AppWidget, crossfade/gapless နှင့် Android Auto.** လက်ရှိ Expo Audio/app architecture က လိုအပ်သည့် native service/session/effect APIs ကို မပေးပါ။ Fake controls မထည့်ထားပါ; native module/config plugin, release build နှင့် device verification လိုအပ်သည်။
+- [ ] **Embedded metadata/artwork болон artist/album/folder/genre browser.** Current scanner/API нь эдгээр баганууд/татаж авах замыг expose хийхгүй; зөв мэдээлэлရуулах native metadata scanning болон browsing үргэлжлүүлэх шаардлагатай.

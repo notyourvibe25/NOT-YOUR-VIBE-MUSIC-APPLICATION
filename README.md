@@ -13,11 +13,17 @@
 - Android package ID သည် `com.notyourvibe.music` ဖြစ်ပြီး ဖုန်း၏ app အမည်မှာ `NOT YOUR VIBE MUSIC` ဖြစ်သည်။
 - Expo Audio ၏ နောက်ခံဖွင့်ခြင်းနှင့် lock-screen media session ဆိုင်ရာ ရွေးချယ်မှုများကို ဖွင့်ထားသည်။ Galaxy A07 ပေါ်တွင် စမ်းသပ်ထားခြင်းမရှိသေးပါ။
 
-## Metadata နှင့် မပါဝင်သေးသော လုပ်ဆောင်ချက်များ
+## Offline player အဆင့်မြှင့်မှုနှင့် metadata ကန့်သတ်ချက်များ
 
-လက်ရှိအသုံးပြုသော Expo Media Library API က အသံဖိုင်၏ URI၊ ဖိုင်အမည်၊ ကြာချိန်နှင့် ထည့်သွင်းခဲ့သည့်ရက်စွဲကို ဖတ်ပေးသည်။ Embedded artist, album, track number, genre နှင့် album artwork tag များကို မဖတ်ပါ။ ဖိုင်အမည်က `Artist - Title.ext` ပုံစံဖြစ်လျှင် artist နှင့် title ကို ခန့်မှန်းထုတ်ယူသည်။ Album အချက်အလက်မရသည့်သီချင်းများကို `Unknown album` ဟုပြသည်။ အဖုံးပုံမရှိသည့်အခါ app ထဲရှိ fallback ပုံကို အသုံးပြုသည်။
+Expo Media Library scanner သည် URI၊ ဖိုင်အမည်၊ ကြာချိန်နှင့် ထည့်သွင်းခဲ့သည့်ရက်စွဲကို ပေးသည်။ လက်ရှိ scanner က embedded artist, album, track number, genre, lyrics နှင့် artwork tags ကို မဖတ်ပါ။ `Artist - Title.ext` ဖိုင်အမည်မှသာ artist/title ကို ထုတ်ယူရန်ကြိုးစားသည်။ Album/genre မသိပါက အချက်အလက်မရှိကြောင်းသာ ပြသသည်။ App-local metadata editor မှ Title, Artist, Album, Album Artist, Genre, Track Number နှင့် Year ကို app ထဲတွင်သာ သိမ်းသည်—မူရင်းအသံဖိုင် tag များကို မပြင်ပါ။
 
-Sleep timer၊ lyrics နှင့် `.lrc` ဖိုင်များ၊ အသံအရည်အသွေးညှိစနစ်နှင့် artist/album/folder အလိုက် သီးခြားကြည့်ရှုခြင်းတို့ မပါဝင်သေးပါ။ Notification၊ lock screen၊ ဖုန်းခေါ်ဆိုမှုကြောင့် အသံရပ်နားခြင်းနှင့် Bluetooth/ကြိုးတပ်နားကြပ်တို့ကို Galaxy A07 ပေါ်တွင် မစမ်းသပ်ရသေးပါ။ ဖွင့်နိုင်သော အသံဖိုင်အမျိုးအစားများသည် Android စက်၏ အသံဖိုင်ဖတ်စနစ်နှင့် Expo Audio က ပံ့ပိုးသည့်အမျိုးအစားများပေါ် မူတည်သည်။
+- Now Playing တွင် ကိုယ်တိုင်ရွေးသွင်းထားသော `.lrc` timed lyrics သို့မဟုတ် plain-text lyrics ကို offline ပြနိုင်သည်။ LRC timestamp နှင့် playback time အလိုက် လက်ရှိစာကြောင်းကို ရွေးပြီး sync offset ပြင်နိုင်သည်။ Embedded lyrics ဖတ်ခြင်းနှင့် filename အလိုက် `.lrc` ကို အလိုအလျောက် တွဲဖက်ခြင်း မပါဝင်သေးပါ။
+- Library မှ playlist များကို Android system folder picker ဖြင့် `.json` အဖြစ် export လုပ်ပြီး system document picker ဖြင့် restore လုပ်နိုင်သည်။ Backup တွင် track reference/metadata သာပါဝင်ပြီး အသံဖိုင် bytes မပါ၊ cloud သို့ upload မလုပ်ပါ။ Restore သည် local ID/URI, filename, title/artist/album အလိုက် match လုပ်ကာ မတွေ့သော track reference များကို playlist ထဲတွင် သီးခြားပြသည်။
+- Smart Shuffle, Local Discover နှင့် Daily Mix သည် လက်ရှိ local-time period အတွက် သိမ်းထားသော mood နှင့် favorites, history, play count, like/Not For Me feedback ကို အသုံးပြုသည်။ Discover သည် မကြာခဏမဖွင့်သည့် track များ၊ Daily Mix သည် familiar/favorite track များကို ပိုဦးစားပေးသည်။ Cloud AI မသုံးပါ။
+- Track details တွင် သိနိုင်သော format, file size, duration နှင့် provider က ဖော်ပြသည့် folder/path ကိုသာ ပြသည်။ Bitrate, sample rate, channels နှင့် embedded artwork ရှိ/မရှိကို လက်ရှိ API က မပေးသဖြင့် unavailable ဟုပြသည်။
+- Artist/album/folder/genre အလိုက် သီးခြား library browser၊ embedded metadata extraction၊ sleep timer/fade, native equalizer/effects, Android launcher AppWidget, true crossfade/gapless နှင့် Android Auto **မပါဝင်သေးပါ**။ Fake control မထည့်ထားပါ။
+
+Background/lock-screen audio သည် Expo Audio configuration အပေါ် မူတည်သည်။ Galaxy A07 သို့မဟုတ် အခြား physical Android စက်ပေါ်တွင် notification, lock screen, phone-call audio focus, Bluetooth/wired controls, battery saver သို့မဟုတ် Android 8–17 compatibility ကို မစမ်းသပ်ရသေးပါ။ အရင်က ဖော်ပြခဲ့သော startup crash ၏ root cause ကို logcat/device မရှိသဖြင့် မသတ်မှတ်နိုင်ပါ။ အသံ format ပံ့ပိုးမှုသည် စက်နှင့် Expo Audio decoder ပေါ် မူတည်သည်။
 
 ## စစ်ဆေးခြင်းနှင့် Android APK တည်ဆောက်ခြင်း
 
@@ -61,15 +67,10 @@ Startup crash-ийн бодит root cause оношлогдоогүй. Runtime l
 GitHub Actions дахь **Android release APK** workflow-ийг гараар ажиллуулах эсвэл `main` салбар дахь build-тэй холбоотой өөрчлөлтийн дараа ажиллуулна. Амжилттай run-ийн Artifacts хэсгээс `NOT-YOUR-VIBE-MUSIC-release-APK` нэртэй файлыг татаж болно. Хамгийн сүүлд шалгасан artifact [#48373184839](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48373184839)-д байна.
 
 
-## Feature branch — ဒေသစံတော်ချိန်အကြံပြုချက်နှင့် queue update (2026-12-11)
+## Feature branch — local-time recommendations, queue နှင့် offline upgrade (2026-12-12)
 
-`feat/local-time-recommendations` branch သည် GitHub `main` ၏ မူလလုပ်ဆောင်ချက်များနှင့် Burmese စာတမ်းများကို ထိန်းသိမ်းပြီး အောက်ပါအင်္ဂါရပ်များကို ထည့်သွင်းထားသည်။ ဤ branch သည် `main` မဟုတ်ပါ။
+`feat/local-time-recommendations` သည် မူလ app, package ID `com.notyourvibe.music` နှင့် Burmese စာတမ်းများကို ထိန်းသိမ်းထားသည်။ Home ရှိ **YOUR VIBE RIGHT NOW** သည် device local time/period နှင့် user-selected local mood ကိုသုံးကာ စက်ပေါ်ရှိ playable tracks ကိုပဲ rule-based အကြံပြုသည်။ Favorites, listening history, play count နှင့် Like/Not For Me feedback ကို အသုံးပြုပြီး cloud AI/API မသုံးပါ။ Playlist, queue, repeat/shuffle၊ listening history/play count ကို local storage ထဲတွင် ထိန်းသိမ်းထားသည်။
 
-- Home ရှိ **YOUR VIBE RIGHT NOW** သည် ဖုန်း၏ local timezone အချိန်ကို ပြပြီး Early Morning (05:00–08:59), Morning (09:00–11:59), Afternoon (12:00–16:59), Evening (17:00–19:59), Night (20:00–23:59) နှင့် Late Night (00:00–04:59) အလိုက် အကြံပြုသည်။ Mood ကို ကာလတစ်ခုချင်းစီအလိုက် ပြင်ဆင်ပြီး စက်ပေါ်တွင် သိမ်းနိုင်သည်။
-- အကြံပြုချက်များသည် စက်တွင် အမှန်တကယ်ရှိသော playable သီချင်းများကိုသာ သုံးပြီး favorite, listening history, play count နှင့် like/dislike feedback ကို အခြေခံသည့် local rule-based ranking ဖြစ်သည်။ Refresh သည် မကြာသေးမီကပြသထားသောသီချင်းများကို ရှောင်ရန် ကြိုးစားသည်။ စာကြည့်တိုက်ဗလာ သို့မဟုတ် သေးငယ်လျှင် fallback စာသားပြသည်။ Cloud AI/API မသုံးပါ။
-- အကြံပြုချက်များကို Playlist အဖြစ်သိမ်းနိုင်ပြီး Library မှ သီချင်းများထပ်ထည့်/ဖယ်ရှားခြင်း၊ အမည်ပြောင်းခြင်း၊ ဖျက်ခြင်းနှင့် ဖွင့်ခြင်းတို့ လုပ်နိုင်သည်။ Track menu တွင် Play Next ပါဝင်သည်။
-- Queue ကို စက်ပေါ်တွင် သိမ်းထားပြီး track ထည့်ခြင်း၊ နောက်တစ်ပုဒ်အဖြစ်ထားခြင်း၊ ဖယ်ရှားခြင်း၊ အစီအစဉ်ပြောင်းခြင်းနှင့် ရှင်းခြင်းတို့ လုပ်နိုင်သည်။ Timestamp ပါ listening history သည် စတင်ဖွင့်ရုံ သို့မဟုတ် seek လုပ်ရုံကြောင့် မမှတ်တမ်းတင်ဘဲ သတ်မှတ်ထားသော အမှန်တကယ် playback အချိန်ပြည့်မှတ်တမ်းတင်သည်။
+Offline upgrade တွင် local lyrics import/display/sync offset, app-local metadata editor, available track details, playlist JSON backup/restore with missing-track references, Smart Shuffle နှင့် local Discover/Daily Mix ပါဝင်သည်။ New helpers အတွက် `tests/advanced-offline.test.ts` တွင် lyrics, backup/restore/missing tracks, recommendation ranking နှင့် truthful technical metadata စမ်းသပ်မှုများ ပါသည်။
 
-ဤ feature branch အတွက် `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm lint`, `pnpm test` (57 passed, 1 skipped), `npx expo install --check` (dependencies up to date), `npx expo-doctor@latest` (20/20 checks passed) နှင့် `pnpm exec expo prebuild --platform android --no-install` အောင်မြင်ခဲ့သည်။ Expo SDK 58 နှင့် ကိုက်ညီစေရန် package versions၊ lockfile နှင့် config plugins များကို SDK အကြံပြုချက်အတိုင်း ပြင်ဆင်ထားသည်။
-
-APK-ийг ဤ feature branch မှ build လုပ်ခြင်း၊ signature နှင့် installability အတည်ပြုခြင်း မလုပ်ရသေးပါ။ အထက်တွင်ဖော်ပြထားသော historical run [#48373184839](https://github.com/notyourvibe25/NOT-YOUR-VIBE-MUSIC-APPLICATION/actions/runs/48373184839) သည် ဤ branch မတိုင်မီရှိ GitHub `main` code ၏ build ဖြစ်ပြီး ဤ branch အတွက် APK မဟုတ်ပါ။ Galaxy A07 သို့မဟုတ် အခြား Android စက်ပေါ်တွင် စမ်းသပ်ထားခြင်းမရှိပါ။
+လက်ရှိ worktree စစ်ဆေးမှုများ: `pnpm check` အောင်မြင်၊ `pnpm lint` အမှားမရှိ (ESLint runtime warning တစ်ခုသာ), `pnpm test` တွင် 64 passed / 1 skipped, `npx expo install --check` က dependencies up to date, `npx expo-doctor@latest` က 20/20, `pnpm exec expo prebuild --platform android --no-install` အောင်မြင်။ APK workflow အသစ် run မပြီးသေးပါ။ ဤ branch သည် `main` မဟုတ်ပါ၊ မပေါင်းရသေးပါ။ Galaxy A07 သို့မဟုတ် အခြား physical Android device တွင် install/runtime testing မရှိပါ။

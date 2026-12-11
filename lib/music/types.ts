@@ -10,6 +10,8 @@ export type Track = {
   dateAdded?: number;
   albumArtist?: string;
   genre?: string;
+  trackNumber?: number;
+  year?: number;
 };
 
 export type Playlist = {
@@ -17,6 +19,13 @@ export type Playlist = {
   name: string;
   trackIds: string[];
   createdAt: number;
+  missingTracks?: Array<{
+    id?: string;
+    uri?: string;
+    title?: string;
+    artist?: string;
+    filename?: string;
+  }>;
 };
 
 export type LibraryPermission =
