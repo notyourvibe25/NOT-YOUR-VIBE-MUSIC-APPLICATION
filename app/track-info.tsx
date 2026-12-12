@@ -105,9 +105,9 @@ export default function TrackInfoScreen() {
         <Info label="File size" value={formatFileSize(fileSize)} />
         <Info label="Duration" value={track.duration > 0 ? `${Math.floor(track.duration / 60)}:${String(Math.floor(track.duration % 60)).padStart(2, "0")}` : "Unavailable"} />
         <Info label="Folder / path" value={getTrackFolder(track) ?? "Not exposed by the device media provider"} />
-        <Info label="Metadata source" value="App-local correction / filename-derived display; embedded tags are not exposed by the current scanner" />
+        <Info label="Metadata source" value={track.embeddedMetadataState === "read" ? "Some embedded tags and/or artwork were extracted on-device; missing fields use filename or unknown fallbacks. App-local corrections take priority." : track.embeddedMetadataState === "empty" ? "No readable embedded tags or artwork were extracted; filename or unknown fallbacks are shown. This does not confirm that the file has no tags." : "Embedded tag extraction was unavailable for this track or platform; filename or unknown fallbacks are shown. App-local corrections remain available."} />
         <Info label="Bitrate / sample rate / channels" value="Unavailable from the current Expo Audio library API" />
-        <Info label="Embedded artwork" value="Not inspected; album artwork tags are not exposed by the current scanner" />
+        <Info label="Embedded artwork" value={track.artworkUri ? "An embedded image was extracted to the app's local cache on this device." : track.embeddedMetadataState === "empty" ? "No readable embedded artwork was extracted; this does not prove the file has none. The app's generated cover is used." : "No embedded artwork URI is available for this track or platform; the app's generated cover is used."} />
       </ScrollView>
     </SafeAreaView>
   );

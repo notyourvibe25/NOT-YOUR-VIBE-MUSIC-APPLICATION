@@ -5,6 +5,8 @@ import { createPlaylistBackup, restorePlaylistBackup } from "../lib/music/playli
 import { buildDiscoveryName, rankSmartShuffle } from "../lib/music/smart-shuffle";
 import { applyLocalMetadataUpdate } from "../lib/music/local-metadata";
 import { formatFileSize, getTrackFolder, getTrackFormat, parseOptionalNonNegativeInteger } from "../lib/music/track-info";
+import { groupLibraryTracks } from "../lib/music/library-browse";
+import { applyEmbeddedAudioMetadata } from "../lib/music/embedded-metadata-merge";
 
 const tracks: Track[] = [
   { id: "a", uri: "file:///music/a.mp3", title: "A", artist: "Artist", album: "Album", duration: 60, source: "device", filename: "a.mp3" },
@@ -94,5 +96,59 @@ describe("offline advanced features", () => {
     expect(getTrackFolder({ ...tracks[0]!, uri: "file:///music/%E0%A4" })).toBe("/music");
     expect(formatFileSize(1048576)).toBe("1.00 MB");
     expect(formatFileSize(undefined)).toBe("Unavailable");
+  });
+
+  it("groups local artist, album and genre values without merging distinct credits", () => {
+    const library: Track[] = [
+      { ...tracks[0]!, artist: "Artist A", album: "Shared", albumArtist: "Artist A", genre: "Jazz", trackNumber: 2 },
+      { ...tracks[1]!, id: "c", artist: "Artist A", album: "Shared", albumArtist: "Artist A", genre: "Jazz", trackNumber: 1 },
+      { ...tracks[0]!, id: "d", artist: "Artist B", album: "Shared", albumArtist: "Artist B", genre: "Pop" },
+      { ...tracks[1]!, id: "e", artist: "Unknown artist", album: "Unknown album", genre: undefined },
+    ];
+
+    const artists = groupLibraryTracks(library, "Artists").groups;
+    expect(artists.map((group) => group.label)).toEqual(["Artist A", "Artist B", "Unknown artist"]);
+    expect(artists[0]?.tracks.map((track) => track.id)).toEqual(["a", "c"]);
+
+    const albums = groupLibraryTracks(library, "Albums").groups;
+    expect(albums.filter((group) => group.label === "Shared")).toHaveLength(2);
+    expect(albums.find((group) => group.detail === "Artist A")?.tracks.map((track) => track.trackNumber)).toEqual([1, 2]);
+    expect(groupLibraryTracks(library, "Genres").groups.map((group) => group.label)).toEqual(["Genre not set", "Jazz", "Pop"]);
+  });
+
+  it("only browses folders when the local file URI exposes a real path", () => {
+    const library: Track[] = [
+      { ...tracks[0]!, uri: "content://media/external/audio/1", filename: "song-a.mp3" },
+      { ...tracks[1]!, id: "imported", uri: "file:///data/user/0/app/files/music/song-b.flac", filename: "song-b.flac" },
+    ];
+    const result = groupLibraryTracks(library, "Folders");
+    expect(result.groups.map((group) => group.label)).toEqual(["music"]);
+    expect(result.groups[0]?.tracks.map((track) => track.id)).toEqual(["imported"]);
+    expect(result.unavailableCount).toBe(1);
+  });
+
+  it("uses available embedded fields while keeping local corrections higher priority", () => {
+    const embedded = applyEmbeddedAudioMetadata(tracks[0]!, {
+      state: "read",
+      metadata: {
+        title: "Tag title",
+        artist: "Tag artist",
+        album: "Tag album",
+        genre: "Jazz",
+        trackNumber: 3,
+        artworkUri: "file:///data/user/0/app/cache/cover.bin",
+      },
+    });
+    expect(embedded).toMatchObject({ title: "Tag title", artist: "Tag artist", album: "Tag album", genre: "Jazz", trackNumber: 3, embeddedMetadataState: "read" });
+    expect(embedded.artworkUri).toMatch(/^file:\/\//);
+    const corrected = applyLocalMetadataUpdate(embedded, undefined, { title: "App-local title" });
+    expect(corrected.track.title).toBe("App-local title");
+  });
+
+  it("does not invent metadata when embedded tags are empty or unavailable", () => {
+    const empty = applyEmbeddedAudioMetadata(tracks[0]!, { state: "empty", metadata: {} });
+    const unavailable = applyEmbeddedAudioMetadata(tracks[0]!, { state: "unavailable", metadata: {} });
+    expect(empty).toMatchObject({ title: "A", artist: "Artist", album: "Album", embeddedMetadataState: "empty" });
+    expect(unavailable).toMatchObject({ title: "A", artist: "Artist", album: "Album", embeddedMetadataState: "unavailable" });
   });
 });

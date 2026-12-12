@@ -38,6 +38,8 @@ import { shouldRecordPlay } from "@/lib/music/play-history";
 import { parseTrackFilename } from "@/lib/music/music-utils";
 import { parseLyrics } from "@/lib/music/lyrics";
 import { applyLocalMetadataUpdate, type TrackMetadataUpdate } from "@/lib/music/local-metadata";
+import { readEmbeddedAudioMetadata } from "@/lib/music/embedded-audio-metadata";
+import { applyEmbeddedAudioMetadata } from "@/lib/music/embedded-metadata-merge";
 import { createPlaylistBackup, restorePlaylistBackup } from "@/lib/music/playlist-backup";
 import { buildDiscoveryName, rankSmartShuffle } from "@/lib/music/smart-shuffle";
 
@@ -322,7 +324,7 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
             const info = await asset.getInfo();
             const filename = info.filename || "Unknown track";
             const parsed = parseTrackFilename(filename);
-            return {
+            const baseTrack = {
               id: `device:${asset.id}`,
               uri: info.uri,
               title: parsed.title,
@@ -333,6 +335,8 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
               filename,
               dateAdded: info.creationTime ?? undefined,
             } satisfies Track;
+            const embedded = await readEmbeddedAudioMetadata(info.uri);
+            return applyEmbeddedAudioMetadata(baseTrack, embedded);
           }),
         );
         for (const result of resolved) {
@@ -511,8 +515,12 @@ function NativeMusicProvider({ children }: PropsWithChildren) {
         source: "import",
         filename: picked.name,
       };
+      const withEmbeddedMetadata = applyEmbeddedAudioMetadata(
+        imported,
+        await readEmbeddedAudioMetadata(stableUri),
+      );
       setImportedTracks((current) => {
-        const next = [imported, ...current];
+        const next = [withEmbeddedMetadata, ...current];
         void saveJson(STORAGE_KEYS.imports, next);
         return next;
       });

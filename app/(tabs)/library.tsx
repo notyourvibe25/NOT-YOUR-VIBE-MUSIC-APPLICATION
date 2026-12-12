@@ -18,8 +18,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Artwork } from "@/components/music/Artwork";
 import { TrackActionsModal } from "@/components/music/TrackActionsModal";
 import { TrackRow } from "@/components/music/TrackRow";
+import { groupLibraryTracks, type LibraryBrowseCategory } from "@/lib/music/library-browse";
 import { useMusic } from "@/lib/music/MusicProvider";
 import type { Track } from "@/lib/music/types";
+
+const BROWSE_CATEGORIES: LibraryBrowseCategory[] = ["Artists", "Albums", "Folders", "Genres"];
 
 export default function LibraryScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>();
@@ -49,9 +52,11 @@ export default function LibraryScreen() {
     createDiscoveryPlaylist,
   } = useMusic();
   const [savedFilter, setSavedFilter] = useState<
-    "Playlists" | "Tracks" | "Favorites"
+    "Playlists" | "Tracks" | "Favorites" | "Recently played" | "Most played" | "Browse"
   >("Playlists");
   const filter = section === "Favorites" ? "Favorites" : savedFilter;
+  const [browseCategory, setBrowseCategory] = useState<LibraryBrowseCategory>("Artists");
+  const [selectedBrowseKey, setSelectedBrowseKey] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<
     | "Title"
     | "Artist"
@@ -109,7 +114,30 @@ export default function LibraryScreen() {
     () => sortedTracks.filter((track) => favorites.includes(track.id)),
     [favorites, sortedTracks],
   );
-  const allFilteredTracks = filter === "Tracks" ? sortedTracks : sortedFavorites;
+  const recentlyPlayed = useMemo(() => {
+    const byId = new Map(tracks.map((track) => [track.id, track]));
+    return history.flatMap((id) => {
+      const track = byId.get(id);
+      return track ? [track] : [];
+    });
+  }, [history, tracks]);
+  const browseResult = useMemo(
+    () => groupLibraryTracks(tracks, browseCategory),
+    [browseCategory, tracks],
+  );
+  const selectedBrowseGroup = browseResult.groups.find((group) => group.key === selectedBrowseKey) ?? null;
+  const allFilteredTracks = useMemo(() => {
+    if (filter === "Tracks") return sortedTracks;
+    if (filter === "Favorites") return sortedFavorites;
+    if (filter === "Recently played") return recentlyPlayed;
+    if (filter === "Most played") {
+      return sortedTracks
+        .filter((track) => (playCounts[track.id] ?? 0) > 0)
+        .sort((a, b) => (playCounts[b.id] ?? 0) - (playCounts[a.id] ?? 0) || a.title.localeCompare(b.title));
+    }
+    if (filter === "Browse") return selectedBrowseGroup?.tracks ?? [];
+    return [];
+  }, [filter, playCounts, recentlyPlayed, selectedBrowseGroup, sortedFavorites, sortedTracks]);
   const visibleTracks = allFilteredTracks.slice(0, trackRenderLimit);
   const handleCreate = () => {
     if (editingPlaylistId) {
@@ -352,32 +380,71 @@ export default function LibraryScreen() {
                 <Text style={styles.statLabel}>FAVORITES</Text>
               </View>
             </View>
-            <View style={styles.filters}>
-              {(["Playlists", "Tracks", "Favorites"] as const).map((item) => (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+              {(["Playlists", "Tracks", "Favorites", "Recently played", "Most played", "Browse"] as const).map((item) => (
                 <Pressable
                   key={item}
                   onPress={() => {
                     setSavedFilter(item);
+                    setSelectedBrowseKey(null);
                     setTrackRenderLimit(100);
                     if (section) router.setParams({ section: undefined });
                   }}
-                  style={[
-                    styles.filter,
-                    filter === item && styles.filterActive,
-                  ]}
+                  style={[styles.filter, filter === item && styles.filterActive]}
                 >
-                  <Text
-                    style={[
-                      styles.filterText,
-                      filter === item && styles.filterTextActive,
-                    ]}
-                  >
+                  <Text style={[styles.filterText, filter === item && styles.filterTextActive]}>
                     {item}
                   </Text>
                 </Pressable>
               ))}
-            </View>
-            {filter !== "Playlists" && (
+            </ScrollView>
+            {filter === "Browse" && (
+              <>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortList}>
+                  {BROWSE_CATEGORIES.map((item) => (
+                    <Pressable
+                      key={item}
+                      onPress={() => {
+                        setBrowseCategory(item);
+                        setSelectedBrowseKey(null);
+                        setTrackRenderLimit(100);
+                      }}
+                      style={[styles.sortChip, browseCategory === item && styles.sortChipActive]}
+                    >
+                      <Text style={[styles.sortText, browseCategory === item && styles.sortTextActive]}>{item}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <Text style={styles.browseNote}>
+                  {browseCategory === "Genres"
+                    ? "Genres use only metadata already present in this app. Missing values stay marked as Genre not set."
+                    : browseCategory === "Folders"
+                      ? "Only readable local file paths are grouped. Android MediaStore content URIs do not reveal their folder path here."
+                      : "Groups use the available local display metadata; unknown values are kept visible, not guessed."}
+                </Text>
+                {selectedBrowseGroup && (
+                  <View style={styles.browseHeading}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Back to ${browseCategory.toLowerCase()}`}
+                      onPress={() => setSelectedBrowseKey(null)}
+                      style={styles.browseBack}
+                    >
+                      <MaterialCommunityIcons name="arrow-left" size={17} color="#C8F05A" />
+                    </Pressable>
+                    <View style={styles.featureCopy}>
+                      <Text style={styles.playlistKicker}>{browseCategory.toUpperCase()}</Text>
+                      <Text numberOfLines={2} style={styles.playlistTitle}>{selectedBrowseGroup.label}</Text>
+                      {!!selectedBrowseGroup.detail && browseCategory !== "Folders" && (
+                        <Text style={styles.playlistMeta}>{selectedBrowseGroup.detail}</Text>
+                      )}
+                      <Text style={styles.playlistMeta}>{selectedBrowseGroup.tracks.length} local track{selectedBrowseGroup.tracks.length === 1 ? "" : "s"}</Text>
+                    </View>
+                  </View>
+                )}
+              </>
+            )}
+            {(filter === "Tracks" || filter === "Favorites") && (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -515,6 +582,51 @@ export default function LibraryScreen() {
                   </Pressable>
                 </View>
               )
+            ) : filter === "Browse" && !selectedBrowseGroup ? (
+              browseResult.groups.length ? (
+                <View style={styles.playlists}>
+                  {browseResult.groups.map((group) => (
+                    <Pressable
+                      key={group.key}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setSelectedBrowseKey(group.key);
+                        setTrackRenderLimit(100);
+                      }}
+                      style={styles.playlistRow}
+                    >
+                      <View style={styles.browseIcon}>
+                        <MaterialCommunityIcons
+                          name={browseCategory === "Artists" ? "account-music" : browseCategory === "Albums" ? "album" : browseCategory === "Folders" ? "folder-music" : "music-box-multiple-outline"}
+                          size={22}
+                          color="#C8F05A"
+                        />
+                      </View>
+                      <View style={styles.playlistCopy}>
+                        <Text numberOfLines={1} style={styles.playlistRowTitle}>{group.label}</Text>
+                        <Text numberOfLines={1} style={styles.playlistRowMeta}>
+                          {group.detail && browseCategory === "Albums" ? `${group.detail} · ` : ""}
+                          {group.tracks.length} track{group.tracks.length === 1 ? "" : "s"}
+                          {browseCategory === "Folders" && group.detail ? ` · ${group.detail}` : ""}
+                        </Text>
+                      </View>
+                      <MaterialCommunityIcons name="chevron-right" size={22} color="#6F7974" />
+                    </Pressable>
+                  ))}
+                  {browseCategory === "Folders" && browseResult.unavailableCount > 0 && (
+                    <Text style={styles.browseNote}>
+                      Folder path unavailable for {browseResult.unavailableCount} indexed track{browseResult.unavailableCount === 1 ? "" : "s"}.
+                    </Text>
+                  )}
+                </View>
+              ) : (
+                <View style={styles.empty}>
+                  <Text style={styles.emptyTitle}>No folder paths are available</Text>
+                  <Text style={styles.emptyCopy}>
+                    Android did not provide a readable folder path for {browseResult.unavailableCount} indexed track{browseResult.unavailableCount === 1 ? "" : "s"}. Importing a file into the app may expose its app-local folder; the original device folder is not guessed.
+                  </Text>
+                </View>
+              )
             ) : allFilteredTracks.length ? (
               <View style={styles.trackList}>
                 {visibleTracks.map((track, index) => (
@@ -527,7 +639,7 @@ export default function LibraryScreen() {
                       onPress={() =>
                         playTrack(
                           track,
-                          filter === "Tracks" ? sortedTracks : sortedFavorites,
+                          allFilteredTracks,
                         )
                       }
                       onFavorite={() => toggleFavorite(track.id)}
@@ -562,12 +674,24 @@ export default function LibraryScreen() {
                 <Text style={styles.emptyTitle}>
                   {filter === "Favorites"
                     ? "No favorite songs yet"
-                    : "Your library is empty"}
+                    : filter === "Recently played"
+                      ? "No recent plays yet"
+                      : filter === "Most played"
+                        ? "No play counts yet"
+                        : filter === "Browse"
+                          ? "No tracks in this group"
+                          : "Your library is empty"}
                 </Text>
                 <Text style={styles.emptyCopy}>
                   {filter === "Favorites"
                     ? "Tap a song’s heart to add it to your favorites."
-                    : "Scan your device library or choose an audio file to add music."}
+                    : filter === "Recently played"
+                      ? "Tracks appear here after they have been played long enough to count in listening history."
+                      : filter === "Most played"
+                        ? "Tracks appear here after a completed listening threshold is recorded."
+                        : filter === "Browse"
+                          ? "This group has no available local tracks."
+                          : "Scan your device library or choose an audio file to add music."}
                 </Text>
                 {filter === "Tracks" && (
                   <View style={styles.emptyActions}>
@@ -751,7 +875,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   statDivider: { width: 1, height: 29, backgroundColor: "#303737" },
-  filters: { flexDirection: "row", gap: 8 },
+  filters: { flexDirection: "row", gap: 8, paddingRight: 8 },
   filter: {
     paddingHorizontal: 14,
     height: 34,
@@ -784,6 +908,33 @@ const styles = StyleSheet.create({
     backgroundColor: "#151A1B",
     borderWidth: 1,
     borderColor: "#242B2B",
+  },
+  browseIcon: {
+    width: 59,
+    height: 59,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#20291B",
+  },
+  browseNote: { color: "#8C9890", fontSize: 11, lineHeight: 17 },
+  browseHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    backgroundColor: "#171D1B",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#29312B",
+    padding: 13,
+  },
+  browseBack: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#20291B",
   },
   playlistCopy: { flex: 1, gap: 5 },
   playlistRowTitle: { color: "#E8ECE7", fontSize: 14, fontWeight: "700" },

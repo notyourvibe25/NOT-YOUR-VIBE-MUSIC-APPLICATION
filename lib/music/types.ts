@@ -12,6 +12,8 @@ export type Track = {
   genre?: string;
   trackNumber?: number;
   year?: number;
+  artworkUri?: string;
+  embeddedMetadataState?: "read" | "empty" | "unavailable";
 };
 
 export type Playlist = {
