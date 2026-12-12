@@ -21,7 +21,7 @@
 
 ## လက်ကျန် native feature အလုပ်များ
 
-- Android embedded metadata module ကို compile လုပ်ပြီး physical device ပေါ်တွင်စမ်းသပ်ပါ။ File format/provider အားလုံးတွင် ပံ့ပိုးမှု တူညီမည်မဟုတ်ပါ။ Bitrate, sample rate, channel information, embedded lyrics နှင့် iOS/Web metadata extraction တို့ မပံ့ပိုးသေးပါ။
+- Android embedded metadata module ပါဝင်သော APK ကို GitHub Actions run #49023891949 တွင် compile လုပ်ပြီးဖြစ်သည်။ Physical device ပေါ်တွင်စမ်းသပ်ရန် ကျန်သည်။ File format/provider အားလုံးတွင် ပံ့ပိုးမှုတူညီမည်မဟုတ်ပါ။ Bitrate, sample rate, channel information, embedded lyrics နှင့် iOS/Web metadata extraction တို့ မပံ့ပိုးသေးပါ။
 - Android background/lifecycle အခြေအနေများတွင် အလုပ်လုပ်သော sleep timer နှင့် optional fade.
 - Playback audio session နှင့်ချိတ်ထားသော device-supported native equalizer နှင့် effects.
 - အမှန်တကယ် playback controls/session နှင့်ချိတ်ထားသော native Android launcher AppWidget.
